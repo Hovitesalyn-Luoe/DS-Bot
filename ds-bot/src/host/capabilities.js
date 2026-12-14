@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { BUILTIN_CAPABILITIES } from './catalog-skills.js'
+import { overrideOf } from './prompt-overrides.js'
 import { encodeUrlComponent } from './secrets.js'
 import { matchSecretRefs } from './secret-refs.js'
 import { serviceOf } from './services.js'
@@ -1080,7 +1081,8 @@ export function install(rt) {
   }
   ctx.systemPrompt.section({ name: 'feature-packs', order: 10310, text: ({ agent }) => {
     if (agent?.ctx) trackAgent(agent)
-    return catalogFor(agent?.id)
+    const text = catalogFor(agent?.id)
+    return text === '' ? text : (overrideOf(rt, 'featurePacks') ?? text)
   } })
   const usePack = async (sessionId, name) => {
     await rt.load()

@@ -518,7 +518,15 @@ export function UserMessageCell({ node, sessionId, useRoster, actions, renderMes
     setToolsOpen(value => !value)
   }
   const fold = { data, text, shown, folded, control, onClick: tapTools }
+  const youAvatar = useRoster(value => value?.prefs?.youAvatar ?? null)
+  const youSize = useRoster(value => value?.prefs?.avatarSize ?? value?.prefs?.youAvatarSize ?? 30)
+  const youShape = useRoster(value => value?.prefs?.avatarShape ?? value?.prefs?.youAvatarShape ?? 'circle')
+  const youRadius = youShape === 'rounded' ? 8 : youShape === 'square' ? 0 : 999
   return h('div', { ref: row, className: 'bt-umsg', 'data-steering': steering || undefined, ...messageAnchor(sessionId, node.location?.turn?.turn ?? data.turn, 'prompt', sessionEventMessageId(data.seq)) },
+    h('span', { className: 'bt-you-lead', style: { width: youSize, height: youSize, borderRadius: youRadius, overflow: 'hidden' } },
+      youAvatar
+        ? h(BotMark, { bot: { id: 'you', name: '你', color: 'gray', avatar: { image: youAvatar } }, size: youSize })
+        : h('span', { className: 'bt-you-lead-default', 'aria-hidden': true, style: { width: youSize, height: youSize, borderRadius: youRadius } }, '你')),
     h('div', { className: 'bt-ustack' },
       prepared === undefined
         ? h(ProjectedContent, { ...fold, fullSecrets, revealedSecrets, onToggleSecret: toggleSecret, roster, sessionId, actions, renderMessageImages, openFile, openSkill, mentionRefs: shownMentionRefs })
@@ -528,7 +536,10 @@ export function UserMessageCell({ node, sessionId, useRoster, actions, renderMes
 }
 
 export const USER_MESSAGE_CSS = `
-.bt-umsg{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:4px}
+.bt-umsg{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:var(--bt-avatar-gap,10px)}
+.bt-you-lead{flex:none;display:flex;align-self:flex-start;margin:2px 2px 0 0}
+.bt-you-lead>img{display:block;width:30px;height:30px;border-radius:999px;object-fit:cover}
+.bt-you-lead-default{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;background:var(--bt-bubble);color:var(--bt-ink-2);font-size:13px;font-weight:600}
 .bt-ustack{min-width:0;max-width:calc(var(--bt-msg-w) * 100%);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .bt-ubody{max-width:100%;box-sizing:border-box;background:var(--bt-user);color:var(--bt-user-ink);border-radius:12px;padding:7px 12px;font-size:var(--bt-content-fs,14px);line-height:calc(var(--bt-content-fs,14px) + 10px);white-space:pre-wrap;word-break:break-word;text-wrap:pretty;text-autospace:normal}
 .bt-ubody a{color:inherit}

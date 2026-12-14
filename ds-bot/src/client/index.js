@@ -442,17 +442,39 @@ export function apply(ctx) {
       const effects = effectsOf(prefs)
       const width = widthOf(prefs)
       const flatWidth = flatWidthOf(prefs)
-      const next = `${id}|${JSON.stringify(themes[id])}|${accent ?? ''}|${motion}|${layout}|${effects}|${width}|${flatWidth}|${through}|${registry.getSnapshot()}`
+      const chatWidth = Number.isInteger(prefs.chatWidth) ? prefs.chatWidth : 0
+      const contentFs = Number.isInteger(prefs.contentFontSize) ? prefs.contentFontSize : 14
+      const youShape = prefs.avatarShape === 'rounded' || prefs.avatarShape === 'square' ? prefs.avatarShape : 'circle'
+      const youSize = Number.isInteger(prefs.avatarSize) ? prefs.avatarSize : 30
+      const avatarGap = Number.isInteger(prefs.avatarGap) ? prefs.avatarGap : 10
+      const edgePad = Number.isInteger(prefs.edgePad) ? prefs.edgePad : 6
+      const codeStyle = prefs.codeStyle === 'same' || prefs.codeStyle === 'outline' ? prefs.codeStyle : 'tinted'
+      const next = `${id}|${JSON.stringify(themes[id])}|${accent ?? ''}|${motion}|${layout}|${effects}|${width}|${flatWidth}|${chatWidth}|${contentFs}|${youShape}|${youSize}|${avatarGap}|${edgePad}|${codeStyle}|${through}|${registry.getSnapshot()}`
       if (next === key) return
       key = next
       if (document.body.dataset.btMotion !== motion) document.body.dataset.btMotion = motion
       if (document.body.dataset.btLayout !== layout) document.body.dataset.btLayout = layout
       if (document.body.dataset.btEffects !== effects) document.body.dataset.btEffects = effects
+      const chatWidthValue = chatWidth === 0 ? '' : `${chatWidth}px`
+      if (document.body.style.getPropertyValue('--bt-chat-w-max') !== chatWidthValue) {
+        if (chatWidthValue === '') document.body.style.removeProperty('--bt-chat-w-max')
+        else document.body.style.setProperty('--bt-chat-w-max', chatWidthValue)
+      }
       if (WINDOWS && document.body.dataset.btOs !== 'windows') document.body.dataset.btOs = 'windows'
       const msgW = String(width / 100)
       if (document.body.style.getPropertyValue('--bt-msg-w') !== msgW) document.body.style.setProperty('--bt-msg-w', msgW)
       const flatW = String(flatWidth / 100)
       if (document.body.style.getPropertyValue('--bt-flat-w') !== flatW) document.body.style.setProperty('--bt-flat-w', flatW)
+      const contentFsValue = `${contentFs}px`
+      if (document.body.style.getPropertyValue('--bt-content-fs') !== contentFsValue) document.body.style.setProperty('--bt-content-fs', contentFsValue)
+      if (document.body.dataset.btYouShape !== youShape) document.body.dataset.btYouShape = youShape
+      const youSizeValue = `${youSize}px`
+      if (document.body.style.getPropertyValue('--bt-you-avatar-size') !== youSizeValue) document.body.style.setProperty('--bt-you-avatar-size', youSizeValue)
+      const avatarGapValue = `${avatarGap}px`
+      if (document.body.style.getPropertyValue('--bt-avatar-gap') !== avatarGapValue) document.body.style.setProperty('--bt-avatar-gap', avatarGapValue)
+      const edgePadValue = `${edgePad}px`
+      if (document.body.style.getPropertyValue('--bt-edge-pad') !== edgePadValue) document.body.style.setProperty('--bt-edge-pad', edgePadValue)
+      if (document.body.dataset.btCode !== codeStyle) document.body.dataset.btCode = codeStyle
       style.textContent = themeCss(themes[id], accent) + dshThemeCss(themes[id])
       activeTheme = themes[id]
       skin.apply()

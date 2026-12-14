@@ -265,3 +265,5 @@ export const safeSendConfirmErrorCode = (errorOrCode) => {
 export const SESSION_IDLE_UNLOAD_MS = 5 * 60_000
 export const SESSION_IDLE_SWEEP_MS = 60_000
 
+// A saved system-prompt override is text edited in Settings; this caps one entry.
+export const PROMPT_OVERRIDE_MAX = 200_000

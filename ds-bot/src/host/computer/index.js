@@ -4,6 +4,7 @@
 // indicator, and take-over/hand-back.
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomUUID } from 'node:crypto'
+import { overrideOf } from '../prompt-overrides.js'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { dshVersion } from '../diagnostics.js'
@@ -2552,7 +2553,7 @@ export function install(rt) {
       const bot = rt.botOf(rt.selfOf(id))
       if (bot === undefined || !rt.isBotSession(id) || !enabled() || providerStatus.state !== 'ready' || levelOf(bot) === 'off') return ''
       const level = levelOf(bot)
-      return [
+      const text = [
         '## Using the computer',
         `- Your level: ${LEVEL_LABEL[level]}.${level === 'view' ? ' You may only look: list apps and windows, read their state, take screenshots.' : level === 'background' ? ' You may read apps and operate them in the background without bringing them to the front.' : level === 'full' ? ' You may read and operate any non-protected app in the background or foreground without per-app approval.' : ' You may read apps, operate them in the background, and bring them to the front.'}`,
         '- One Bot per app at a time. If a call is refused because another Bot uses that app or the foreground, wait and try later.',
@@ -2562,6 +2563,7 @@ export function install(rt) {
         '- Payments, typing passwords or one-time codes, and consequential actions (sending, deleting, publishing, purchases) go to the user: call computer_handoff and stop. Asking "are you sure?" yourself is not confirmation.',
         '- Never operate DS Bot, DeepSeek Harness, the DSH Computer Use helper, system settings, or password stores.',
       ].join('\n')
+      return overrideOf(rt, 'computerUse') ?? text
     },
   }), 'ds-bot: computer use section')
 

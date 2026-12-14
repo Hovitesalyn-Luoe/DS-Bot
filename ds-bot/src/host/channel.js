@@ -9,7 +9,9 @@ import { threadCurrentOfPart, threadOfPart } from './threads.js'
 import { validateViewAnswer } from '../deep-view/core.js'
 import { validateOnePasswordConfig } from './secret-providers/onepassword.js'
 import { splitRef } from './text.js'
-import { BACKGROUND_AFTER_MAX_SEC, COLORS, EXTRA_COLORS, MAX_USAGE_MODEL_COLORS, ROUTE, SEND_CONFIRM_CLAIM_WAIT_MS, SEND_CONFIRM_REMOTE_WAIT_MS, SEND_CONFIRM_WAIT_MS, safeSendConfirmErrorCode } from './constants.js'
+import { BACKGROUND_AFTER_MAX_SEC, COLORS, EXTRA_COLORS, MAX_USAGE_MODEL_COLORS, PROMPT_OVERRIDE_MAX, ROUTE, SEND_CONFIRM_CLAIM_WAIT_MS, SEND_CONFIRM_REMOTE_WAIT_MS, SEND_CONFIRM_WAIT_MS, safeSendConfirmErrorCode } from './constants.js'
+import { MAIN_RULES, TEAM_RULES } from './prompt.js'
+import { PROMPT_OVERRIDE_KEYS } from './prompt-overrides.js'
 import { presentedFileName } from '../shared/group-replies.js'
 import { COMPUTER_APPEARANCE_FIELDS } from '../shared/appearance.js'
 import { listClassicSubagents, readClassicTrace } from './classic-session.js'
@@ -631,6 +633,7 @@ export function install(rt) {
     permissions: rt.permissionCatalog?.() ?? null,
     modelsKey: modelsKey(),
     prefs: state.prefs,
+    promptDefaults: { teamRules: TEAM_RULES, mainRules: MAIN_RULES },
     imageLimits: (() => {
       const hostLimits = ctx.get?.('attachments')?.imageLimits
       const hostImageMax = hostLimits?.maxImageBytes
@@ -1009,6 +1012,92 @@ export function install(rt) {
       } else {
         throw invalid('Model colors must be an object')
       }
+    }
+    if (body.promptOverrides !== undefined) {
+      if (body.promptOverrides === null) {
+        delete state.prefs.promptOverrides
+      } else if (typeof body.promptOverrides === 'object' && !Array.isArray(body.promptOverrides)) {
+        const next = { ...state.prefs.promptOverrides }
+        for (const key of PROMPT_OVERRIDE_KEYS) {
+          const value = body.promptOverrides[key]
+          if (value === undefined) continue
+          if (value === null || value === '') delete next[key]
+          else if (typeof value !== 'string') throw invalid('Prompt overrides must be text')
+          else if (value.length > PROMPT_OVERRIDE_MAX) throw invalid(`A prompt override is at most ${PROMPT_OVERRIDE_MAX} characters`)
+          else next[key] = value
+        }
+        if (Object.keys(next).length === 0) delete state.prefs.promptOverrides
+        else state.prefs.promptOverrides = next
+      } else {
+        throw invalid('Prompt overrides must be an object')
+      }
+    }
+    if (body.chatAvatar !== undefined) {
+      if (body.chatAvatar === false) state.prefs.chatAvatar = false
+      else if (body.chatAvatar === true || body.chatAvatar === null) delete state.prefs.chatAvatar
+      else throw invalid('The message avatar must be on or off')
+    }
+    if (body.youAvatar !== undefined) {
+      const value = body.youAvatar
+      if (value === null || value === '') delete state.prefs.youAvatar
+      else if (typeof value === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(value) && value.length <= 200_000) state.prefs.youAvatar = value
+      else throw invalid('Your avatar must be a small image')
+    }
+    for (const key of ['botAvatarSize', 'youAvatarSize']) {
+      const value = body[key]
+      if (value === undefined) continue
+      if (value === null) delete state.prefs[key]
+      else if (Number.isInteger(value) && value >= 16 && value <= 64) state.prefs[key] = value
+      else throw invalid('An avatar size is 16 to 64 pixels')
+    }
+    for (const key of ['botAvatarShape', 'youAvatarShape']) {
+      const value = body[key]
+      if (value === undefined) continue
+      if (value === null || value === 'circle') delete state.prefs[key]
+      else if (value === 'rounded' || value === 'square') state.prefs[key] = value
+      else throw invalid('An avatar shape is circle, rounded or square')
+    }
+    if (body.chatWidth !== undefined) {
+      const value = body.chatWidth
+      if (value === null) delete state.prefs.chatWidth
+      else if (Number.isInteger(value) && value >= 600 && value <= 1600) state.prefs.chatWidth = value
+      else throw invalid('The conversation width is 600 to 1600 pixels')
+    }
+    if (body.contentFontSize !== undefined) {
+      const value = body.contentFontSize
+      if (value === null) delete state.prefs.contentFontSize
+      else if (Number.isInteger(value) && value >= 12 && value <= 20) state.prefs.contentFontSize = value
+      else throw invalid('The text size is 12 to 20 pixels')
+    }
+    if (body.avatarSize !== undefined) {
+      const value = body.avatarSize
+      if (value === null) delete state.prefs.avatarSize
+      else if (Number.isInteger(value) && value >= 16 && value <= 64) state.prefs.avatarSize = value
+      else throw invalid('An avatar size is 16 to 64 pixels')
+    }
+    if (body.avatarShape !== undefined) {
+      const value = body.avatarShape
+      if (value === null || value === 'circle') delete state.prefs.avatarShape
+      else if (value === 'rounded' || value === 'square') state.prefs.avatarShape = value
+      else throw invalid('An avatar shape is circle, rounded or square')
+    }
+    if (body.avatarGap !== undefined) {
+      const value = body.avatarGap
+      if (value === null) delete state.prefs.avatarGap
+      else if (Number.isInteger(value) && value >= 0 && value <= 24) state.prefs.avatarGap = value
+      else throw invalid('The avatar gap is 0 to 24 pixels')
+    }
+    if (body.edgePad !== undefined) {
+      const value = body.edgePad
+      if (value === null) delete state.prefs.edgePad
+      else if (Number.isInteger(value) && value >= 0 && value <= 32) state.prefs.edgePad = value
+      else throw invalid('The page margin is 0 to 32 pixels')
+    }
+    if (body.codeStyle !== undefined) {
+      const value = body.codeStyle
+      if (value === null || value === 'tinted') delete state.prefs.codeStyle
+      else if (value === 'same' || value === 'outline') state.prefs.codeStyle = value
+      else throw invalid('The code style is tinted, same or outline')
     }
     let secretShellModeChanged = false
     let secretProvidersChanged = false

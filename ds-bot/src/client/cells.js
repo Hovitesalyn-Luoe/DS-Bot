@@ -117,7 +117,7 @@ const sameBubbles = (a, b) => sameStringList(a.texts, b.texts)
 // `fold`: past what a bubble folds (fold.js); `whole`: the last text is only the start
 // of its message (see useFold). `time` marks the bubbles' message below them; a caller
 // whose own head already shows one (the flat speaker line, the group name row) leaves it unset.
-export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, streaming, sessionId, anchorSessionId, anchor = true, turn, messageId, msgKey, legacyMsgKeys, useUi, lead, mentions, lang, fold = FOLD_AT, whole, time, mentionTime = time, mentionTimesByText, mentionRefsByText, textInteractionSource }) {
+export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, streaming, sessionId, anchorSessionId, anchor = true, turn, messageId, msgKey, legacyMsgKeys, useUi, lead, leadAvatar = false, mentions, lang, fold = FOLD_AT, whole, time, mentionTime = time, mentionTimesByText, mentionRefsByText, textInteractionSource }) {
   const onClick = (event) => {
     const target = mentionTarget(event)
     if (target === null) return
@@ -135,10 +135,25 @@ export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, s
     () => (firstLegacyKey ? readReactionsFor(allReactions, msgKey, legacyMsgKeys) : ownReactions),
     [firstLegacyKey, allReactions, ownReactions, msgKey, legacyMsgKeys],
   )
+  // The Bot's own avatar at the top-left of its message, when the caller has none to
+  // pass. Built here, in the component, so a new element never breaks the memo.
+  const leadBot = leadAvatar ? roster?.byId?.[selfId] : undefined
+  const leadSize = Number.isInteger(roster?.prefs?.avatarSize) ? roster.prefs.avatarSize : (Number.isInteger(roster?.prefs?.botAvatarSize) ? roster.prefs.botAvatarSize : 30)
+  const leadShape = roster?.prefs?.avatarShape ?? roster?.prefs?.botAvatarShape
+  const leadRadius = leadShape === 'rounded' ? 8 : leadShape === 'square' ? 0 : 999
+  const leadGap = Number.isInteger(roster?.prefs?.avatarGap) ? roster.prefs.avatarGap : 10
+  const ownLead = useMemo(() => (leadBot?.id
+    ? h('button', {
+      type: 'button', className: 'bt-lead', 'aria-label': t("Open {name}'s chat", { name: leadBot.name }),
+      style: { borderRadius: leadRadius, overflow: 'hidden' },
+      onClick: () => actions?.openSession?.(leadBot.id),
+    }, h(BotMark, { bot: leadBot, size: leadSize }))
+    : null), [leadBot?.id, leadBot?.name, leadBot?.color, leadBot?.avatar?.shape, leadBot?.avatar?.color, leadBot?.avatar?.image, actions, lang, leadSize, leadRadius])
   useEffect(() => {
     if (firstLegacyKey && msgKey) actions?.migrateReactions?.(msgKey, legacyMsgKeys)
   }, [firstLegacyKey, msgKey, legacyMsgKeys, actions])
-  return h('div', { className: 'bt-astack', 'data-lead': lead ? '' : undefined, ...(anchor ? messageAnchor(anchorSessionId ?? sessionId, turn, 'response', messageId) : undefined), onClickCapture: onClick },
+  return h('div', { className: 'bt-astack', 'data-lead': lead ? '' : undefined, 'data-own-lead': ownLead ? '' : undefined, style: ownLead ? { paddingLeft: `${leadSize + leadGap}px` } : undefined, ...(anchor ? messageAnchor(anchorSessionId ?? sessionId, turn, 'response', messageId) : undefined), onClickCapture: onClick },
+    ownLead ? h('span', { className: 'bt-own-lead' }, ownLead) : null,
     cleaned.map(({ text, sourceIndex }, index) => {
       const first = index === 0
       const last = index === cleaned.length - 1
@@ -205,6 +220,7 @@ const sameBubble = (a, b) => a.text === b.text
   && sameStringList(a.picked, b.picked)
   && a.live === b.live
   && a.lead === b.lead
+  && a.leadAvatar === b.leadAvatar
   && a.whole === b.whole
   && a.textInteractionSource === b.textInteractionSource
   && sameMentionBots(a.roster?.bots, b.roster?.bots)
@@ -605,6 +621,7 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
         roster,
         selfId,
         actions,
+        leadAvatar: layoutOf(roster.prefs) !== 'flat' && roster.prefs?.chatAvatar !== false,
         streaming: running,
         sessionId,
         turn: data.turn,
@@ -1438,6 +1455,7 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, hasUi, c
         roster,
         selfId,
         actions,
+        leadAvatar: showSpeaker && layoutOf(roster?.prefs) !== 'flat' && roster?.prefs?.chatAvatar !== false,
         sessionId: hasUi ? sessionId : undefined,
         anchorSessionId: partSessionId,
         turn: row.turn,

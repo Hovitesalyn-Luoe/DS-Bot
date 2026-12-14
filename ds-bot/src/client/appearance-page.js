@@ -26,6 +26,8 @@ const MORE_LABELS = { sidebar: 'Sidebar', bubble: 'Bubble', card: 'Card', user: 
 // Each text color and the surface it is read on.
 const READ_ON = { text: 'bg', userText: 'user' }
 const LAYOUTS = [['bubble', 'Bubble'], ['flat', 'Flat']]
+const AVATAR_SHAPES = [['circle', 'Circle'], ['rounded', 'Rounded'], ['square', 'Square']]
+const CODE_STYLES = [['tinted', 'Tinted'], ['same', 'Same as bubble'], ['outline', 'Outline']]
 const EFFECTS = [['off', 'None'], ['reduced', 'Reduced'], ['full', 'Full']]
 const MOTIONS = [['quiet', 'Quiet'], ['normal', 'Normal'], ['lively', 'Lively']]
 const MODES = [['light', 'Light mode'], ['dark', 'Dark mode'], ['system', 'System']]
@@ -761,6 +763,15 @@ export function AppearancePage({ roster, actions, run, Section, Row, Choice, Swi
       h(Row, { label: t('Message layout') }, h(Choice, { label: t('Message layout'), value: layoutOf(prefs), disabled: readOnly, options: LAYOUTS, pick: id => run(actions.setPrefs({ layout: id })) })),
       layoutOf(prefs) === 'flat' ? h(Row, { label: t('Text width') }, h(Slider, { label: t('Text width'), value: flatWidthOf(prefs), ...MESSAGE_WIDTH, disabled: readOnly, format: width => `${width}%`, save: flatWidth => run(actions.setPrefs({ flatWidth })) })) : null,
       h(Row, { label: t('Bubble width') }, h(Slider, { label: t('Bubble width'), value: widthOf(prefs), ...MESSAGE_WIDTH, disabled: readOnly, format: width => `${width}%`, save: width => run(actions.setPrefs({ width })) })),
+      h(Row, { label: t('Avatar beside messages') }, h(Switch, { label: t('Avatar beside messages'), on: prefs.chatAvatar !== false, disabled: readOnly, onChange: chatAvatar => run(actions.setPrefs({ chatAvatar })) })),
+      h(Row, { label: t('Your avatar') }, h(AvatarUpload, { value: prefs.youAvatar, disabled: readOnly, run, actions })),
+      h(Row, { label: t('Avatar size') }, h(Slider, { label: t('Avatar size'), value: prefs.avatarSize ?? 30, min: 16, max: 64, step: 2, disabled: readOnly, format: value => `${value}px`, save: avatarSize => run(actions.setPrefs({ avatarSize })) })),
+      h(Row, { label: t('Avatar shape') }, h(Choice, { label: t('Avatar shape'), value: prefs.avatarShape ?? 'circle', disabled: readOnly, options: AVATAR_SHAPES, pick: avatarShape => run(actions.setPrefs({ avatarShape })) })),
+      h(Row, { label: t('Avatar gap') }, h(Slider, { label: t('Avatar gap'), value: prefs.avatarGap ?? 10, min: 0, max: 24, step: 1, disabled: readOnly, format: value => `${value}px`, save: avatarGap => run(actions.setPrefs({ avatarGap })) })),
+      h(Row, { label: t('Page margin') }, h(Slider, { label: t('Page margin'), value: prefs.edgePad ?? 6, min: 0, max: 32, step: 1, disabled: readOnly, format: value => `${value}px`, save: edgePad => run(actions.setPrefs({ edgePad })) })),
+      h(Row, { label: t('Code style') }, h(Choice, { label: t('Code style'), value: prefs.codeStyle ?? 'tinted', disabled: readOnly, options: CODE_STYLES, pick: codeStyle => run(actions.setPrefs({ codeStyle })) })),
+      h(Row, { label: t('Conversation width') }, h(Slider, { label: t('Conversation width'), value: Number.isInteger(prefs.chatWidth) ? prefs.chatWidth : 1600, min: 600, max: 1600, step: 20, disabled: readOnly, format: value => `${value}px`, save: chatWidth => run(actions.setPrefs({ chatWidth: chatWidth >= 1600 ? null : chatWidth })) })),
+      h(Row, { label: t('Text size') }, h(Slider, { label: t('Text size'), value: prefs.contentFontSize ?? 14, min: 12, max: 20, step: 1, disabled: readOnly, format: value => `${value}px`, save: contentFontSize => run(actions.setPrefs({ contentFontSize })) })),
       h(Row, { label: t('Show thinking') }, h(Switch, { label: t('Show thinking'), on: thinkingShown(prefs), disabled: readOnly, onChange: thinking => run(actions.setPrefs({ thinking })) }))),
     h(Section, { key: 'motion', title: t('Motion'), tour: 'motion' },
       h(Row, { label: t('Interface motion') }, h(Choice, { label: t('Interface motion'), value: effectsOf(prefs), disabled: readOnly, options: EFFECTS, pick: id => run(actions.setPrefs({ effects: id })) })),
@@ -769,6 +780,37 @@ export function AppearancePage({ roster, actions, run, Section, Row, Choice, Swi
       h(StylesheetField, { value: appearance.css, disabled: readOnly, save: css => set({ css }) }),
       h(Row, { label: t('Restore default appearance'), hint: t('Your own themes stay.') }, h(RestoreButton, { disabled: readOnly, restore: () => { triggerColorMorph(); return run(actions.setPrefs(DEFAULT_APPEARANCE_CHANGE)) } }))),
   ]
+}
+
+// Your own avatar: squared and shrunk in the page before saving, so one small data URL
+// travels with the team file instead of the original photo.
+function AvatarUpload({ value, disabled, run, actions }) {
+  const input = useRef(null)
+  const pick = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !file.type.startsWith('image/')) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const image = new Image()
+      image.onload = () => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 128
+        canvas.height = 128
+        const context = canvas.getContext('2d')
+        const size = Math.min(image.width, image.height)
+        context.drawImage(image, (image.width - size) / 2, (image.height - size) / 2, size, size, 0, 0, 128, 128)
+        void run(actions.setPrefs({ youAvatar: canvas.toDataURL('image/png') }))
+      }
+      image.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  }
+  return h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
+    value ? h('img', { src: value, alt: '', style: { width: 24, height: 24, borderRadius: 999, objectFit: 'cover' } }) : null,
+    h('input', { ref: input, type: 'file', accept: 'image/*', hidden: true, disabled, onChange: pick }),
+    h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled, onClick: () => input.current?.click() }, value ? t('Change') : t('Upload')),
+    value ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled, onClick: () => run(actions.setPrefs({ youAvatar: null })) }, t('Remove')) : null)
 }
 
 // Rows and choices for a form that has none of its own (the Bot and group forms' rows are

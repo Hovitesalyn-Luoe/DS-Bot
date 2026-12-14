@@ -2,8 +2,9 @@
 // record, so the prefix stays byte-stable across turns and roster changes.
 import { join } from 'node:path'
 import { manualDirectory } from './manual-skills.js'
+import { overrideOf } from './prompt-overrides.js'
 
-const TEAM_RULES = [
+export const TEAM_RULES = [
   '## How your Bot team works',
   '- Every Bot is its own long-lived conversation with the user, with its own memory and computer.',
   '- The team changes over time. Call list_bots whenever you need to know who exists or what each Bot is doing right now; do not rely on memory.',
@@ -32,7 +33,7 @@ const TEAM_RULES = [
   '- Reply in the user\'s language.',
 ].join('\n')
 
-const MAIN_RULES = [
+export const MAIN_RULES = [
   '## You are the Main Bot (Chief of Staff)',
   '- You run the user\'s Bot team: you decide who does what, create new Bots, and report back.',
   '- When the user wants something that deserves its own ongoing specialist, call create_bot (check list_bots first to avoid duplicates). Give it a short name, a short role label, and concrete instructions.',
@@ -59,7 +60,7 @@ export function install(rt) {
   const rulesFor = (id) => {
     const self = rt.selfOf(id)
     const bot = rt.botOf(self)
-    return bot === undefined ? '' : TEAM_RULES
+    return bot === undefined ? '' : (overrideOf(rt, 'teamRules') ?? TEAM_RULES)
   }
 
   // Per-Bot identity (and Main Bot authority rules) sits after DSH static sections (>10200)
@@ -70,11 +71,12 @@ export function install(rt) {
     const bot = rt.botOf(self)
     if (bot !== undefined) {
       const main = rt.isMainForTurn?.(id) ?? rt.isMain(self)
+      const mainRules = main ? (overrideOf(rt, 'mainRules') ?? MAIN_RULES) : undefined
       return [
         '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
-        ...(main ? ['', MAIN_RULES] : []),
+        ...(mainRules ? ['', mainRules] : []),
       ].join('\n')
     }
     const room = rt.roomOf(id)

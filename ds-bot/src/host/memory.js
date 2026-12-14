@@ -28,6 +28,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { appendFile, mkdir, open as openFile, readdir, readFile, rename, stat, truncate, unlink } from 'node:fs/promises'
 import { basename, dirname, join, resolve, sep } from 'node:path'
+import { overrideOf } from './prompt-overrides.js'
 import { setImmediate as yieldToLoop } from 'node:timers/promises'
 import { HarnessError, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -2360,7 +2361,10 @@ export function install(rt) {
     name: 'bot-memory',
     order: 10320,
     interpolate: false,
-    text: context => projectMemorySection(context?.agent?.id, sectionFor(context?.agent?.id)),
+    text: context => {
+      const text = projectMemorySection(context?.agent?.id, sectionFor(context?.agent?.id))
+      return text === '' ? text : (overrideOf(rt, 'memory') ?? text)
+    },
   }), 'ds-bot: memory section')
 
   // Resident own+team memory and group memory arrive as part-opening snapshot
