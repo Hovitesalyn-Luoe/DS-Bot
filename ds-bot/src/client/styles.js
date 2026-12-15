@@ -181,6 +181,7 @@ body{--bt-msg-w:.8;--bt-flat-w:1}
 .bt-bubble{max-width:min(calc(var(--bt-msg-w) * 100%),calc(100% - 16px));background:var(--bt-bubble);color:var(--bt-ink);border-radius:12px;padding:7px 12px;font-size:var(--bt-content-fs,14px);line-height:var(--bt-line-height,calc(var(--bt-content-fs,14px) + 10px));box-sizing:border-box;overflow-wrap:anywhere;text-wrap:pretty;text-autospace:normal}
 .bt-msg[data-join-top]>.bt-msg-line>.bt-bubble{border-start-start-radius:4px}
 .bt-msg[data-join-bottom]>.bt-msg-line>.bt-bubble{border-end-start-radius:4px}
+body:not([data-bt-layout=flat]) .bt-astack>.bt-msg+.bt-msg{margin-top:calc(var(--bt-bubble-gap,4px) - 4px)}
 .bt-bubble .bt-md>*+*{margin-top:10px}
 .bt-bubble .bt-md>*+:is(h1,h2){margin-top:16px}
 .bt-bubble .bt-md>*+h3{margin-top:14px}

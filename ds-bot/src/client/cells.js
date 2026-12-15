@@ -44,6 +44,7 @@ import { messagePopupRoot } from './popup-ownership.js'
 import { lruGet, lruSet, memo, useRosterPick } from './memo.js'
 import { safeRenderCard, wrapCellBoundary } from './error-boundary.js'
 import { DeepViewRow } from './ui/deep-view.js'
+import { splitReplyBlocks, useSplitMessages } from './message-split.js'
 
 export { clockLabel }
 
@@ -125,7 +126,11 @@ export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, s
     event.stopPropagation()
     actions.openSession(target)
   }
-  const cleaned = (Array.isArray(texts) ? texts : []).map((text, sourceIndex) => ({ text: stripToolCallTags(text), sourceIndex })).filter(({ text }) => text.trim() !== '')
+  const splitReplies = useSplitMessages()
+  const cleaned = useMemo(
+    () => splitReplyBlocks((Array.isArray(texts) ? texts : []).map(stripToolCallTags), splitReplies),
+    [texts, splitReplies],
+  )
   const useReadUi = useUi ?? useNullUi
   // Select direct store references / primitives so `useSyncExternalStore` never sees a freshly allocated snapshot.
   const ownReactions = useReadUi(state => (msgKey ? state?.reactions?.[msgKey] ?? null : null))
@@ -154,11 +159,9 @@ export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, s
   }, [firstLegacyKey, msgKey, legacyMsgKeys, actions])
   return h('div', { className: 'bt-astack', 'data-lead': lead ? '' : undefined, 'data-own-lead': ownLead ? '' : undefined, style: ownLead ? { paddingLeft: `${leadSize + leadGap}px` } : undefined, ...(anchor ? messageAnchor(anchorSessionId ?? sessionId, turn, 'response', messageId) : undefined), onClickCapture: onClick },
     ownLead ? h('span', { className: 'bt-own-lead' }, ownLead) : null,
-    cleaned.map(({ text, sourceIndex }, index) => {
-      const first = index === 0
-      const last = index === cleaned.length - 1
+    cleaned.map(({ text, sourceIndex, first, last, joinTop, joinBottom }, index) => {
       return h(Bubble, {
-        key: index, text, index, first, last, roster, selfId, actions, sessionId, imageSessionId: anchorSessionId ?? sessionId, msgKey, legacyMsgKeys, mentions, fold, textInteractionSource, lang,
+        key: index, text, index, first, last, joinTop, joinBottom, roster, selfId, actions, sessionId, imageSessionId: anchorSessionId ?? sessionId, msgKey, legacyMsgKeys, mentions, fold, textInteractionSource, lang,
         mentionTime: mentionTimesByText === undefined ? mentionTime : mentionTimesByText[sourceIndex],
         mentionRefs: mentionRefsByText?.[sourceIndex] ?? undefined,
         picked: msgKey ? reactions?.[index] ?? EMPTY_PICKED : EMPTY_PICKED,
@@ -206,6 +209,8 @@ const sameBubble = (a, b) => a.text === b.text
   && a.index === b.index
   && a.first === b.first
   && a.last === b.last
+  && a.joinTop === b.joinTop
+  && a.joinBottom === b.joinBottom
   && a.selfId === b.selfId
   && a.lang === b.lang
   && a.actions === b.actions
@@ -228,7 +233,7 @@ const sameBubble = (a, b) => a.text === b.text
 
 // `lang` is compared in `sameBubble` to invalidate memoization on language switches;
 // `mdLabels()` is already content-addressed per language so Bubble reads it directly.
-const Bubble = memo(function Bubble({ text, index, first = true, last = true, roster, selfId, actions, sessionId, imageSessionId, msgKey, legacyMsgKeys, mentions, fold, picked, live, lead, whole, mentionTime, mentionRefs, textInteractionSource }) {
+const Bubble = memo(function Bubble({ text, index, first = true, last = true, joinTop = !first, joinBottom = !last, roster, selfId, actions, sessionId, imageSessionId, msgKey, legacyMsgKeys, mentions, fold, picked, live, lead, whole, mentionTime, mentionRefs, textInteractionSource }) {
   const { shown, folded, control, code, codeHead, shownMentionRefs } = useFold(text, { limit: fold, whole, live, mentionRefs })
   const key = msgKey ? `${msgKey}:${index}` : undefined
   // `mdLabels()` is already content-addressed per language; reading it directly avoids
@@ -281,8 +286,8 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, ro
     className: 'bt-msg',
     'data-first': first ? '' : undefined,
     'data-last': last ? '' : undefined,
-    'data-join-top': first ? undefined : '',
-    'data-join-bottom': last ? undefined : '',
+    'data-join-top': joinTop ? '' : undefined,
+    'data-join-bottom': joinBottom ? '' : undefined,
     onClick: tapTools,
   },
     h('div', { className: 'bt-msg-line' },

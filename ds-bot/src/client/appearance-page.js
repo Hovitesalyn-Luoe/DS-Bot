@@ -18,6 +18,8 @@ import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
 import { measureSelectPlace } from './select-menu.js'
 import { Slider as UiSlider } from './ui/slider.js'
 import { hostText, t } from './i18n.js'
+import { setSplitMessages, useSplitMessages } from './message-split.js'
+import { BUBBLE_GAP, setBubbleGap, useBubbleGap } from './bubble-gap.js'
 
 const capitalize = word => word[0].toUpperCase() + word.slice(1)
 // The three colors most people change, then the rest of the theme's colors.
@@ -96,8 +98,8 @@ function useResting(value, save, delay = 350, scope = undefined) {
   return [shown, pick, cancel]
 }
 
-export function Slider({ label, value, min, max, step, format = String, save, disabled = false }) {
-  return h(UiSlider, { label, value, min, max, step, format, delay: 350, disabled, onCommit: save })
+export function Slider({ label, value, min, max, step, format = String, save, disabled = false, delay = 350 }) {
+  return h(UiSlider, { label, value, min, max, step, format, delay, disabled, onCommit: save })
 }
 
 function ColorField({ label, value, save, hint, disabled = false }) {
@@ -726,6 +728,8 @@ function StylesheetField({ value, save, disabled = false }) {
  */
 export function AppearancePage({ roster, actions, run, Section, Row, Choice, Switch, ownWindow, dshRows = [] }) {
   const readOnly = Boolean(roster?.readOnly)
+  const splitReplies = useSplitMessages()
+  const bubbleGapValue = useBubbleGap()
   const prefs = roster.prefs ?? {}
   const appearance = readAppearance(prefs.appearance)
   const motion = prefs.motion === 'quiet' || prefs.motion === 'lively' ? prefs.motion : 'normal'
@@ -760,6 +764,8 @@ export function AppearancePage({ roster, actions, run, Section, Row, Choice, Swi
         })) : null,
     ),
     h(Section, { key: 'messages', title: t('Messages'), tour: 'layout' },
+      h(Row, { label: t('Split replies on blank lines'), hint: t('One blank line starts a new bubble; code blocks, tables and lists stay whole.') }, h(Switch, { label: t('Split replies on blank lines'), on: splitReplies, disabled: readOnly, onChange: enabled => setSplitMessages(enabled) })),
+      layoutOf(prefs) !== 'flat' ? h(Row, { label: t('Gap between split bubbles'), hint: t('Space between the bubbles one reply is split into.') }, h(Slider, { label: t('Gap between split bubbles'), value: bubbleGapValue, min: BUBBLE_GAP.min, max: BUBBLE_GAP.max, step: BUBBLE_GAP.step, delay: 0, disabled: readOnly, format: value => `${value}px`, save: value => setBubbleGap(value) })) : null,
       h(Row, { label: t('Message layout') }, h(Choice, { label: t('Message layout'), value: layoutOf(prefs), disabled: readOnly, options: LAYOUTS, pick: id => run(actions.setPrefs({ layout: id })) })),
       layoutOf(prefs) === 'flat' ? h(Row, { label: t('Text width') }, h(Slider, { label: t('Text width'), value: flatWidthOf(prefs), ...MESSAGE_WIDTH, disabled: readOnly, format: width => `${width}%`, save: flatWidth => run(actions.setPrefs({ flatWidth })) })) : null,
       h(Row, { label: t('Bubble width') }, h(Slider, { label: t('Bubble width'), value: widthOf(prefs), ...MESSAGE_WIDTH, disabled: readOnly, format: width => `${width}%`, save: width => run(actions.setPrefs({ width })) })),
