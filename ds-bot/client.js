@@ -1107,6 +1107,8 @@ var init_zh = __esm({
       "One blank line starts a new bubble; code blocks, tables and lists stay whole.": "一个空行开始新气泡；代码块、表格和列表保持整块。",
       "Gap between split bubbles": "气泡间距",
       "Space between the bubbles one reply is split into.": "同一条回复被拆成多个气泡时的间距。",
+      "Gap to the message time": "气泡与时间的间距",
+      "Space between the last bubble and the time shown below it.": "最后一条气泡与下方时间之间的间距。",
       Bubble: "气泡",
       Flat: "平铺",
       "Bubble width": "气泡宽度",
@@ -28921,7 +28923,7 @@ var init_new_part_model = __esm({
 // src/client/index.js
 var index_exports = {};
 __export(index_exports, {
-  apply: () => apply2,
+  apply: () => apply,
   inject: () => inject
 });
 module.exports = __toCommonJS(index_exports);
@@ -29480,20 +29482,20 @@ function characterStandaloneSvg(shape, color, { dark = false, size = 32 } = {}) 
 // src/client/sources.js
 function createSource(initial) {
   let value = initial;
-  const listeners8 = /* @__PURE__ */ new Set();
+  const listeners7 = /* @__PURE__ */ new Set();
   let notifyScheduled = false;
   let notifyGen = 0;
   const flushNotify = (gen) => {
     if (gen !== notifyGen) return;
     notifyScheduled = false;
-    for (const listener of Array.from(listeners8)) listener();
+    for (const listener of Array.from(listeners7)) listener();
   };
   return {
     getSnapshot: () => value,
     subscribe: (listener) => {
-      listeners8.add(listener);
+      listeners7.add(listener);
       return () => {
-        listeners8.delete(listener);
+        listeners7.delete(listener);
       };
     },
     set(next) {
@@ -29502,7 +29504,7 @@ function createSource(initial) {
       value = resolved;
       notifyScheduled = false;
       notifyGen += 1;
-      for (const listener of Array.from(listeners8)) listener();
+      for (const listener of Array.from(listeners7)) listener();
     },
     // Synchronously updates the snapshot while coalescing listener broadcasts within the
     // same microtask (eliminates O(N^2)/O(N^3) selector storms when hundreds of mounted
@@ -29511,7 +29513,7 @@ function createSource(initial) {
       const resolved = typeof next === "function" ? next(value) : next;
       if (resolved === value) return;
       value = resolved;
-      if (listeners8.size === 0 || notifyScheduled) return;
+      if (listeners7.size === 0 || notifyScheduled) return;
       notifyScheduled = true;
       const gen = notifyGen;
       queueMicrotask(() => flushNotify(gen));
@@ -29709,7 +29711,8 @@ var STORAGE = Object.freeze({
   previewAutoRefresh: "dsb.preview.autoRefresh",
   workspaceTabs: "dsb.workspace.tabs.v1",
   splitMessages: "ds-bot:split-messages",
-  bubbleGap: "ds-bot:bubble-gap"
+  bubbleGap: "ds-bot:bubble-gap",
+  utimeGap: "ds-bot:utime-gap"
 });
 var SESSION_STORAGE = Object.freeze({
   desktopSession: "ds-bot:desktop-session",
@@ -35604,7 +35607,7 @@ function installMotionRest({ doc = document, win = window, restMs = REST_MS, now
     if (cover !== null && cover.isConnected !== false && (element === null || typeof cover.contains === "function" && !cover.contains(element))) return false;
     return inView.get(element) !== false;
   };
-  const apply3 = () => {
+  const apply2 = () => {
     for (const animation of loops.keys()) {
       if (runs(animation)) {
         if (held.delete(animation) && animation.playState === "paused") animation.play();
@@ -35616,7 +35619,7 @@ function installMotionRest({ doc = document, win = window, restMs = REST_MS, now
   };
   const observer2 = typeof win.IntersectionObserver === "function" ? new win.IntersectionObserver((entries3) => {
     for (const entry of entries3) inView.set(entry.target, entry.isIntersecting);
-    apply3();
+    apply2();
   }) : null;
   const watch2 = (element) => {
     const count = watched.get(element) ?? 0;
@@ -35652,7 +35655,7 @@ function installMotionRest({ doc = document, win = window, restMs = REST_MS, now
       loops.set(animation, element);
       if (element) watch2(element);
     }
-    apply3();
+    apply2();
   };
   const later = () => {
     if (queued) return;
@@ -35680,7 +35683,7 @@ function installMotionRest({ doc = document, win = window, restMs = REST_MS, now
     if (next.node === cover && next.modal === coverIsModal) return;
     cover = next.node;
     coverIsModal = next.modal;
-    apply3();
+    apply2();
   }) : null;
   bodyObserver?.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-modal"] });
   const check = () => {
@@ -36531,16 +36534,16 @@ var EMPTY_PENDING = Object.freeze([]);
 var EMPTY_TURN_FACTS = Object.freeze({ turns: void 0, openTurn: void 0 });
 var MAX_CONFIRMED_USERS = 512;
 function createBus() {
-  const listeners8 = /* @__PURE__ */ new Set();
+  const listeners7 = /* @__PURE__ */ new Set();
   return {
     on(listener) {
-      listeners8.add(listener);
+      listeners7.add(listener);
       return () => {
-        listeners8.delete(listener);
+        listeners7.delete(listener);
       };
     },
     emit(event, data) {
-      for (const listener of listeners8) listener(event, data);
+      for (const listener of listeners7) listener(event, data);
     }
   };
 }
@@ -37498,7 +37501,7 @@ function watchFailedSendsStorage() {
     hydrateFailedSends(local, { notify: true });
   });
 }
-function mergeDiskSnapshotIntoMemory(disk, { notify: notify4 = false } = {}) {
+function mergeDiskSnapshotIntoMemory(disk, { notify: notify3 = false } = {}) {
   const allChats = /* @__PURE__ */ new Set([
     ...pendingFailedByChat.keys(),
     ...knownDiskIdsByChat.keys(),
@@ -37589,11 +37592,11 @@ function mergeDiskSnapshotIntoMemory(disk, { notify: notify4 = false } = {}) {
     else if (pendingFailedByChat.has(chatKey)) pendingFailedByChat.delete(chatKey);
     if (chatChanged) changedChats.push(chatKey);
   }
-  if (notify4) {
+  if (notify3) {
     for (const chatKey of changedChats) notifyFailedSends(chatKey);
   }
 }
-function hydrateFailedSends(storage = globalThis.localStorage, { notify: notify4 = false } = {}) {
+function hydrateFailedSends(storage = globalThis.localStorage, { notify: notify3 = false } = {}) {
   if (!storage || typeof storage !== "object" || typeof storage.getItem !== "function") return;
   if (storage === globalThis.localStorage) watchFailedSendsStorage();
   const { ok, raw, disk } = readAllDiskRecords(storage);
@@ -37602,7 +37605,7 @@ function hydrateFailedSends(storage = globalThis.localStorage, { notify: notify4
   const cached = storageSnapshotCache.has(storage) ? storageSnapshotCache.get(storage) : void 0;
   if (cached !== void 0 && cached === `${raw ?? ""}\0${fingerprint}`) return;
   storageSnapshotCache.set(storage, `${raw ?? ""}\0${fingerprint}`);
-  mergeDiskSnapshotIntoMemory(disk, { notify: notify4 });
+  mergeDiskSnapshotIntoMemory(disk, { notify: notify3 });
 }
 function commitFailedSendOps(chatKeys = null, storage = globalThis.localStorage) {
   const targetKeys = chatKeys === null ? Array.from(pendingOpsByChat.keys()) : Array.from(new Set(Array.isArray(chatKeys) ? chatKeys : [chatKeys])).filter((key) => pendingOpsByChat.has(key));
@@ -38474,22 +38477,22 @@ var normalizeViewChange = (change) => {
   return next;
 };
 function createAppViewProxy(bridge3, botId, tabId) {
-  const listeners8 = /* @__PURE__ */ new Map();
+  const listeners7 = /* @__PURE__ */ new Map();
   const state = { url: "", title: "", loading: false, canGoBack: false, canGoForward: false };
   let readyOnce = false;
   const fire = (name, event = {}) => {
-    for (const listener of listeners8.get(name) ?? []) listener({ type: name, ...event });
+    for (const listener of listeners7.get(name) ?? []) listener({ type: name, ...event });
   };
   return {
     isAppViewProxy: true,
     style: {},
     dataset: {},
     addEventListener(name, listener, options = {}) {
-      listeners8.set(name, [...listeners8.get(name) ?? [], listener]);
+      listeners7.set(name, [...listeners7.get(name) ?? [], listener]);
       options.signal?.addEventListener("abort", () => this.removeEventListener(name, listener), { once: true });
     },
     removeEventListener(name, listener) {
-      listeners8.set(name, (listeners8.get(name) ?? []).filter((item) => item !== listener));
+      listeners7.set(name, (listeners7.get(name) ?? []).filter((item) => item !== listener));
     },
     setAttribute() {
     },
@@ -41946,9 +41949,9 @@ function pictureUrl(id, call2, loaded) {
     pictures.delete(id);
     pictures.set(id, { state: "ready", url: objectUrl });
     evictPictures();
-    for (const notify4 of entry.waiters) {
+    for (const notify3 of entry.waiters) {
       try {
-        notify4();
+        notify3();
       } catch {
       }
     }
@@ -42142,7 +42145,7 @@ function readSkinSurfaceVars(doc, theme, { minAlpha = MIN_SKIN_ALPHA } = {}) {
 }
 function writeSkinSurfaceVars(doc, read) {
   const body = doc?.body;
-  const apply3 = () => {
+  const apply2 = () => {
     if (body === void 0) return;
     const vars = read() ?? {};
     for (const name of SKIN_VARIABLES) {
@@ -42152,7 +42155,7 @@ function writeSkinSurfaceVars(doc, read) {
     }
   };
   return {
-    apply: apply3,
+    apply: apply2,
     clear() {
       if (body === void 0) return;
       for (const name of SKIN_VARIABLES) {
@@ -42523,7 +42526,7 @@ var SPRING_GLIDE = springEasing(SPRINGS2.glide.stiffness, SPRINGS2.glide.damping
 var SPRING_SLIDE = springEasing(SPRINGS2.slide.stiffness, SPRINGS2.slide.damping);
 var QUICK_EDGES = { lead: SPRING_SLIDE, trail: SPRING_SLIDE };
 var spring = (curve, ...properties) => properties.map((property) => `${property} ${curve.duration}ms ${curve.easing}`).join(",");
-function liveSprings(apply3) {
+function liveSprings(apply2) {
   const values = /* @__PURE__ */ new Map();
   const current2 = {};
   let frame3 = 0;
@@ -42555,7 +42558,7 @@ function liveSprings(apply3) {
       current2[key] = value.x;
     }
     frame3 = moving ? requestAnimationFrame(step) : 0;
-    apply3(current2, moving);
+    apply2(current2, moving);
   };
   return {
     target: () => {
@@ -42590,7 +42593,7 @@ function liveSprings(apply3) {
       }
       if (immediate) {
         cancel();
-        apply3(current2, false);
+        apply2(current2, false);
         return;
       }
       if (!frame3) {
@@ -43423,6 +43426,7 @@ body{--bt-msg-w:.8;--bt-flat-w:1}
 .bt-msg[data-join-top]>.bt-msg-line>.bt-bubble{border-start-start-radius:4px}
 .bt-msg[data-join-bottom]>.bt-msg-line>.bt-bubble{border-end-start-radius:4px}
 body:not([data-bt-layout=flat]) .bt-astack>.bt-msg+.bt-msg{margin-top:calc(var(--bt-bubble-gap,4px) - 4px)}
+body:not([data-bt-layout=flat]) .bt-astack>.bt-utime{margin-top:calc(var(--bt-utime-gap,8px) - 4px)}
 .bt-bubble .bt-md>*+*{margin-top:10px}
 .bt-bubble .bt-md>*+:is(h1,h2){margin-top:16px}
 .bt-bubble .bt-md>*+h3{margin-top:14px}
@@ -47480,13 +47484,13 @@ var isTypingTarget = (node) => {
 };
 var keyCards = /* @__PURE__ */ (() => {
   let count = 0;
-  const listeners8 = /* @__PURE__ */ new Set();
+  const listeners7 = /* @__PURE__ */ new Set();
   return {
-    subscribe: (fn2) => (listeners8.add(fn2), () => listeners8.delete(fn2)),
+    subscribe: (fn2) => (listeners7.add(fn2), () => listeners7.delete(fn2)),
     getSnapshot: () => count,
     set: (change) => {
       count = change(count);
-      for (const fn2 of listeners8) fn2();
+      for (const fn2 of listeners7) fn2();
     }
   };
 })();
@@ -60376,7 +60380,7 @@ function subscribeDocumentColorScheme(doc, listener) {
   store.listeners.add(listener);
   if (!store.cleanup && (doc.documentElement || doc.body)) {
     store.scheme = readDocumentColorScheme(doc);
-    const notify4 = () => {
+    const notify3 = () => {
       const next = readDocumentColorScheme(doc);
       if (next === store.scheme) return;
       store.scheme = next;
@@ -60388,7 +60392,7 @@ function subscribeDocumentColorScheme(doc, listener) {
       }
     };
     const Observer = typeof MutationObserver === "function" ? MutationObserver : doc.defaultView?.MutationObserver;
-    const observer2 = typeof Observer === "function" ? new Observer(notify4) : void 0;
+    const observer2 = typeof Observer === "function" ? new Observer(notify3) : void 0;
     if (doc.documentElement) {
       observer2?.observe(doc.documentElement, {
         attributes: true,
@@ -60404,10 +60408,10 @@ function subscribeDocumentColorScheme(doc, listener) {
     const view = doc.defaultView;
     const matchMediaFn = typeof view?.matchMedia === "function" ? view.matchMedia.bind(view) : typeof globalThis.matchMedia === "function" ? globalThis.matchMedia.bind(globalThis) : void 0;
     const mq = matchMediaFn?.("(prefers-color-scheme: dark)");
-    mq?.addEventListener?.("change", notify4);
+    mq?.addEventListener?.("change", notify3);
     store.cleanup = () => {
       observer2?.disconnect();
-      mq?.removeEventListener?.("change", notify4);
+      mq?.removeEventListener?.("change", notify3);
     };
   }
   return () => {
@@ -60462,16 +60466,16 @@ var keyLetter2 = (index) => String.fromCharCode(65 + index);
 var isTypingTarget2 = (node) => typeof HTMLInputElement !== "undefined" && node instanceof HTMLInputElement || typeof HTMLTextAreaElement !== "undefined" && node instanceof HTMLTextAreaElement || typeof HTMLSelectElement !== "undefined" && node instanceof HTMLSelectElement || typeof HTMLElement !== "undefined" && node instanceof HTMLElement && node.isContentEditable;
 var keyCards2 = /* @__PURE__ */ (() => {
   let count = 0;
-  const listeners8 = /* @__PURE__ */ new Set();
+  const listeners7 = /* @__PURE__ */ new Set();
   return {
     subscribe: (fn2) => {
-      listeners8.add(fn2);
-      return () => listeners8.delete(fn2);
+      listeners7.add(fn2);
+      return () => listeners7.delete(fn2);
     },
     getSnapshot: () => count,
     set: (change) => {
       count = change(count);
-      for (const fn2 of listeners8) fn2();
+      for (const fn2 of listeners7) fn2();
     }
   };
 })();
@@ -72532,52 +72536,62 @@ function splitMessageText(text) {
 // src/client/bubble-gap.js
 var import_react52 = require("react");
 var BUBBLE_GAP = Object.freeze({ min: 0, max: 24, step: 1, fallback: 4 });
-var listeners5 = /* @__PURE__ */ new Set();
-var watching2 = false;
-function bubbleGap(storage = globalThis.localStorage) {
-  try {
-    const raw = storage?.getItem(STORAGE.bubbleGap);
-    if (raw === null || raw === void 0 || raw === "") return BUBBLE_GAP.fallback;
-    const value = Number(raw);
-    if (!Number.isFinite(value)) return BUBBLE_GAP.fallback;
-    return Math.min(BUBBLE_GAP.max, Math.max(BUBBLE_GAP.min, Math.round(value)));
-  } catch {
-    return BUBBLE_GAP.fallback;
-  }
-}
-function apply() {
-  if (typeof document === "undefined" || !document.documentElement) return;
-  document.documentElement.style.setProperty("--bt-bubble-gap", `${bubbleGap()}px`);
-}
-function notify3() {
-  apply();
-  for (const listener of listeners5) listener();
-}
-function setBubbleGap(value, storage = globalThis.localStorage) {
-  const number = Number(value);
-  const next = Math.min(BUBBLE_GAP.max, Math.max(BUBBLE_GAP.min, Math.round(Number.isFinite(number) ? number : BUBBLE_GAP.fallback)));
-  try {
-    storage?.setItem(STORAGE.bubbleGap, String(next));
-  } catch {
-  }
-  notify3();
-}
-function subscribe2(listener) {
-  listeners5.add(listener);
-  if (!watching2 && typeof window !== "undefined" && typeof window.addEventListener === "function") {
-    watching2 = true;
-    window.addEventListener("storage", (event) => {
-      if (event.key === null || event.key === STORAGE.bubbleGap) notify3();
-    });
-  }
-  return () => {
-    listeners5.delete(listener);
+var UTIME_GAP = Object.freeze({ min: 0, max: 24, step: 1, fallback: 8 });
+function createGap(storageKey, cssVar, { min, max, fallback }) {
+  const listeners7 = /* @__PURE__ */ new Set();
+  let watching2 = false;
+  const read = (storage = globalThis.localStorage) => {
+    try {
+      const raw = storage?.getItem(storageKey);
+      if (raw === null || raw === void 0 || raw === "") return fallback;
+      const value = Number(raw);
+      if (!Number.isFinite(value)) return fallback;
+      return Math.min(max, Math.max(min, Math.round(value)));
+    } catch {
+      return fallback;
+    }
   };
+  const apply2 = () => {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    document.documentElement.style.setProperty(cssVar, `${read()}px`);
+  };
+  const notify3 = () => {
+    apply2();
+    for (const listener of listeners7) listener();
+  };
+  const set = (value, storage = globalThis.localStorage) => {
+    const number = Number(value);
+    const next = Math.min(max, Math.max(min, Math.round(Number.isFinite(number) ? number : fallback)));
+    try {
+      storage?.setItem(storageKey, String(next));
+    } catch {
+    }
+    notify3();
+  };
+  const subscribe3 = (listener) => {
+    listeners7.add(listener);
+    if (!watching2 && typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      watching2 = true;
+      window.addEventListener("storage", (event) => {
+        if (event.key === null || event.key === storageKey) notify3();
+      });
+    }
+    return () => {
+      listeners7.delete(listener);
+    };
+  };
+  const use = () => (0, import_react52.useSyncExternalStore)(subscribe3, () => read(), () => fallback);
+  apply2();
+  return { read, set, use };
 }
-function useBubbleGap() {
-  return (0, import_react52.useSyncExternalStore)(subscribe2, () => bubbleGap(), () => BUBBLE_GAP.fallback);
-}
-apply();
+var bubble = createGap(STORAGE.bubbleGap, "--bt-bubble-gap", BUBBLE_GAP);
+var utime = createGap(STORAGE.utimeGap, "--bt-utime-gap", UTIME_GAP);
+var bubbleGap = bubble.read;
+var setBubbleGap = bubble.set;
+var useBubbleGap = bubble.use;
+var utimeGap = utime.read;
+var setUtimeGap = utime.set;
+var useUtimeGap = utime.use;
 
 // src/client/appearance-page.js
 var import_react53 = require("react");
@@ -73419,6 +73433,7 @@ function AppearancePage({ roster, actions, run: run2, Section: Section2, Row: Ro
   const readOnly = Boolean(roster?.readOnly);
   const splitReplies = useSplitMessages();
   const bubbleGapValue = useBubbleGap();
+  const utimeGapValue = useUtimeGap();
   const prefs = roster.prefs ?? {};
   const appearance = readAppearance(prefs.appearance);
   const motion = prefs.motion === "quiet" || prefs.motion === "lively" ? prefs.motion : "normal";
@@ -73469,6 +73484,7 @@ function AppearancePage({ roster, actions, run: run2, Section: Section2, Row: Ro
       { key: "messages", title: t("Messages"), tour: "layout" },
       (0, import_react53.createElement)(Row4, { label: t("Split replies on blank lines"), hint: t("One blank line starts a new bubble; code blocks, tables and lists stay whole.") }, (0, import_react53.createElement)(Switch2, { label: t("Split replies on blank lines"), on: splitReplies, disabled: readOnly, onChange: (enabled) => setSplitMessages(enabled) })),
       layoutOf(prefs) !== "flat" ? (0, import_react53.createElement)(Row4, { label: t("Gap between split bubbles"), hint: t("Space between the bubbles one reply is split into.") }, (0, import_react53.createElement)(Slider2, { label: t("Gap between split bubbles"), value: bubbleGapValue, min: BUBBLE_GAP.min, max: BUBBLE_GAP.max, step: BUBBLE_GAP.step, delay: 0, disabled: readOnly, format: (value) => `${value}px`, save: (value) => setBubbleGap(value) })) : null,
+      layoutOf(prefs) !== "flat" ? (0, import_react53.createElement)(Row4, { label: t("Gap to the message time"), hint: t("Space between the last bubble and the time shown below it.") }, (0, import_react53.createElement)(Slider2, { label: t("Gap to the message time"), value: utimeGapValue, min: UTIME_GAP.min, max: UTIME_GAP.max, step: UTIME_GAP.step, delay: 0, disabled: readOnly, format: (value) => `${value}px`, save: (value) => setUtimeGap(value) })) : null,
       (0, import_react53.createElement)(Row4, { label: t("Message layout") }, (0, import_react53.createElement)(Choice3, { label: t("Message layout"), value: layoutOf(prefs), disabled: readOnly, options: LAYOUTS, pick: (id) => run2(actions.setPrefs({ layout: id })) })),
       layoutOf(prefs) === "flat" ? (0, import_react53.createElement)(Row4, { label: t("Text width") }, (0, import_react53.createElement)(Slider2, { label: t("Text width"), value: flatWidthOf(prefs), ...MESSAGE_WIDTH, disabled: readOnly, format: (width) => `${width}%`, save: (flatWidth) => run2(actions.setPrefs({ flatWidth })) })) : null,
       (0, import_react53.createElement)(Row4, { label: t("Bubble width") }, (0, import_react53.createElement)(Slider2, { label: t("Bubble width"), value: widthOf(prefs), ...MESSAGE_WIDTH, disabled: readOnly, format: (width) => `${width}%`, save: (width) => run2(actions.setPrefs({ width })) })),
@@ -76802,9 +76818,9 @@ function request(sessionId, seq) {
     });
   }
   return new Promise((resolve2) => {
-    const listeners8 = batch.get(seq) ?? [];
-    listeners8.push(resolve2);
-    batch.set(seq, listeners8);
+    const listeners7 = batch.get(seq) ?? [];
+    listeners7.push(resolve2);
+    batch.set(seq, listeners7);
   });
 }
 function useSessionMentions(sessionId, seq) {
@@ -76904,15 +76920,15 @@ function watchNearViewport(scroller, node, onChange) {
   }
   let entry = nearObservers.get(scroller);
   if (!entry) {
-    const listeners8 = /* @__PURE__ */ new Map();
+    const listeners7 = /* @__PURE__ */ new Map();
     const observer2 = new IntersectionObserver((records) => {
       for (let i = 0; i < records.length; i += 1) {
         const rec = records[i];
-        const cb = listeners8.get(rec.target);
+        const cb = listeners7.get(rec.target);
         if (cb) cb(rec.isIntersecting);
       }
     }, { root: scroller, rootMargin: "250px 0px" });
-    entry = { observer: observer2, listeners: listeners8 };
+    entry = { observer: observer2, listeners: listeners7 };
     nearObservers.set(scroller, entry);
   }
   entry.listeners.set(node, onChange);
@@ -76988,14 +77004,14 @@ function retainObserved(node) {
 function watchSize(node, onSize, ownerScroller) {
   if (typeof ResizeObserver !== "function") return () => {
   };
-  const listeners8 = sized.get(node) ?? /* @__PURE__ */ new Set();
-  sized.set(node, listeners8);
-  listeners8.add(onSize);
+  const listeners7 = sized.get(node) ?? /* @__PURE__ */ new Set();
+  sized.set(node, listeners7);
+  listeners7.add(onSize);
   if (ownerScroller) watchedScrollerOf.set(node, ownerScroller);
   const release2 = retainObserved(node);
   return () => {
-    listeners8.delete(onSize);
-    if (listeners8.size === 0) {
+    listeners7.delete(onSize);
+    if (listeners7.size === 0) {
       sized.delete(node);
       watchedScrollerOf.delete(node);
     }
@@ -77009,10 +77025,10 @@ function measureScrollers(targets, precomputedBands) {
   const news = document.querySelector(".bt-news[data-direction=up]")?.getBoundingClientRect();
   const commits = [];
   for (const scroller of targets) {
-    const listeners8 = followers2.get(scroller);
-    if (!listeners8 || listeners8.size === 0) continue;
+    const listeners7 = followers2.get(scroller);
+    if (!listeners7 || listeners7.size === 0) continue;
     const band = precomputedBands?.get(scroller) ?? readingBand(scroller);
-    listeners8.forEach((listener) => {
+    listeners7.forEach((listener) => {
       try {
         const commit = listener(band, news);
         if (typeof commit === "function") commits.push(commit);
@@ -77038,17 +77054,17 @@ function scheduleScroll() {
 }
 function followScroll(scroller, onFrame) {
   if (followers2.size === 0) window.addEventListener("resize", scheduleScroll);
-  const listeners8 = followers2.get(scroller) ?? /* @__PURE__ */ new Set();
-  followers2.set(scroller, listeners8);
-  listeners8.add(onFrame);
-  if (listeners8.size === 1) {
+  const listeners7 = followers2.get(scroller) ?? /* @__PURE__ */ new Set();
+  followers2.set(scroller, listeners7);
+  listeners7.add(onFrame);
+  if (listeners7.size === 1) {
     scroller.addEventListener("scroll", scheduleScroll, { passive: true });
     scrollerReleases.set(scroller, retainObserved(scroller));
   }
   scheduleScroll();
   return () => {
-    listeners8.delete(onFrame);
-    if (listeners8.size === 0) {
+    listeners7.delete(onFrame);
+    if (listeners7.size === 0) {
       followers2.delete(scroller);
       scroller.removeEventListener("scroll", scheduleScroll);
       scrollerReleases.get(scroller)?.();
@@ -78457,7 +78473,7 @@ var Bubble = memo(function Bubble2({ text, index, first = true, last = true, joi
     if (!noHover() || event.target instanceof Element && event.target.closest("a,button,input,textarea,select,pre,code,[role=button],[role=link]")) return;
     setToolsOpen((value) => !value);
   };
-  const bubble = (0, import_react65.useRef)(null);
+  const bubble2 = (0, import_react65.useRef)(null);
   const area = foldArea(body, code, codeHead, actions);
   return (0, import_react65.createElement)(
     "div",
@@ -78476,11 +78492,11 @@ var Bubble = memo(function Bubble2({ text, index, first = true, last = true, joi
       lead,
       (0, import_react65.createElement)(
         "div",
-        { ref: bubble, className: "bt-bubble", "data-folded": folded || void 0, "data-text-interaction-source": textInteractionSource ? "" : void 0 },
+        { ref: bubble2, className: "bt-bubble", "data-folded": folded || void 0, "data-text-interaction-source": textInteractionSource ? "" : void 0 },
         control ? (0, import_react65.createElement)("div", { className: "bt-fold-body" }, area) : area,
         control
       ),
-      (0, import_react65.createElement)(ReplyGuide, { box: bubble, active: !live2 && !folded }),
+      (0, import_react65.createElement)(ReplyGuide, { box: bubble2, active: !live2 && !folded }),
       live2 ? null : (0, import_react65.createElement)(MessageTools, { text: folded ? text : shown, name: roster.byId[selfId]?.name ?? t("Bot"), sessionId, react: key ? (emoji) => actions.toggleReaction(msgKey, index, emoji, legacyMsgKeys) : void 0, actions, open: toolsOpen })
     ),
     picked.length ? (0, import_react65.createElement)("div", { className: "bt-reacts" }, picked.map((emoji) => (0, import_react65.createElement)("button", {
@@ -81186,21 +81202,21 @@ function InboxEntry({ roster, open, rail, actions }) {
 var import_react68 = require("react");
 init_i18n();
 var MINUTE = 6e4;
-var listeners6 = /* @__PURE__ */ new Set();
+var listeners5 = /* @__PURE__ */ new Set();
 var now2 = Date.now();
 var timer2 = null;
-var subscribe3 = (listener) => {
-  listeners6.add(listener);
+var subscribe2 = (listener) => {
+  listeners5.add(listener);
   if (timer2 === null) {
     now2 = Date.now();
     timer2 = setInterval(() => {
       now2 = Date.now();
-      for (const fn2 of listeners6) fn2();
+      for (const fn2 of listeners5) fn2();
     }, MINUTE);
   }
   return () => {
-    listeners6.delete(listener);
-    if (listeners6.size === 0 && timer2 !== null) {
+    listeners5.delete(listener);
+    if (listeners5.size === 0 && timer2 !== null) {
       clearInterval(timer2);
       timer2 = null;
     }
@@ -81208,7 +81224,7 @@ var subscribe3 = (listener) => {
 };
 var nowSnapshot = () => now2;
 function useMinuteNow() {
-  return (0, import_react68.useSyncExternalStore)(subscribe3, nowSnapshot, nowSnapshot);
+  return (0, import_react68.useSyncExternalStore)(subscribe2, nowSnapshot, nowSnapshot);
 }
 var minutesLabel = (at3, now3) => {
   if (!Number.isFinite(at3) || !Number.isFinite(now3)) return "";
@@ -83530,7 +83546,7 @@ function BotModelsPage({ roster, actions, run: run2, Section: Section2, preset =
   }, [preset]);
   const offered = offer ? (roster.models ?? []).find((entry) => entry.ref === offer) : void 0;
   const moving = offered ? eligible.filter((bot) => modelRefOf(bot) !== offered.ref) : [];
-  const apply3 = (ref, chosen = bots.filter((bot) => selected.has(bot.id))) => {
+  const apply2 = (ref, chosen = bots.filter((bot) => selected.has(bot.id))) => {
     if (busy || readOnly) return;
     if (chosen.length === 0) return;
     setTarget(ref);
@@ -83548,7 +83564,7 @@ function BotModelsPage({ roster, actions, run: run2, Section: Section2, preset =
     wide: true,
     withEfforts: false,
     disabled: readOnly,
-    onPick: apply3
+    onPick: apply2
   });
   return (0, import_react70.createElement)(
     Section2,
@@ -83563,7 +83579,7 @@ function BotModelsPage({ roster, actions, run: run2, Section: Section2, preset =
         (0, import_react70.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: busy, onClick: () => setOffer(null) }, t("Cancel")),
         (0, import_react70.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: busy || readOnly, onClick: () => {
           setOffer(null);
-          apply3(offered.ref, moving);
+          apply2(offered.ref, moving);
         } }, t("Switch"))
       )
     ) : null,
@@ -85276,21 +85292,21 @@ function createShortcutStore({ storage, mac = isMacPlatform() } = {}) {
   const resolveStorage = () => storage !== void 0 ? storage : typeof localStorage === "undefined" ? null : localStorage;
   let explicit = loadShortcutOverrides(resolveStorage(), mac);
   let effective = resolveEffectiveOverrides(explicit, mac, "desktop");
-  const listeners8 = /* @__PURE__ */ new Set();
-  const notify4 = () => {
-    for (const fn2 of listeners8) fn2();
+  const listeners7 = /* @__PURE__ */ new Set();
+  const notify3 = () => {
+    for (const fn2 of listeners7) fn2();
   };
   const commit = (nextExplicit) => {
     explicit = nextExplicit;
     effective = resolveEffectiveOverrides(explicit, mac, "desktop");
     saveShortcutOverrides(explicit, resolveStorage(), mac);
-    notify4();
+    notify3();
   };
   return {
     getSnapshot: () => effective,
     subscribe(listener) {
-      listeners8.add(listener);
-      return () => listeners8.delete(listener);
+      listeners7.add(listener);
+      return () => listeners7.delete(listener);
     },
     bindingOf: (id) => effectiveBinding(id, effective),
     isCustomized: (id) => Object.prototype.hasOwnProperty.call(explicit, id),
@@ -97455,7 +97471,7 @@ var STATE_TEXT = {
   "temporarily-unavailable": "ChatGPT is temporarily unavailable. Retry without signing out."
 };
 var EMPTY_MODELS = "No models are available for this ChatGPT account.";
-function ChatGPTSettings({ actions, apply: apply3, provider }) {
+function ChatGPTSettings({ actions, apply: apply2, provider }) {
   const [status, setStatus] = (0, import_react97.useState)(null);
   const [pending, setPending] = (0, import_react97.useState)(null);
   const [error, setError] = (0, import_react97.useState)("");
@@ -97465,8 +97481,8 @@ function ChatGPTSettings({ actions, apply: apply3, provider }) {
   const generation = (0, import_react97.useRef)(0);
   const busy = (0, import_react97.useRef)(null);
   const lastState = (0, import_react97.useRef)(null);
-  const applyRef = (0, import_react97.useRef)(apply3);
-  applyRef.current = apply3;
+  const applyRef = (0, import_react97.useRef)(apply2);
+  applyRef.current = apply2;
   (0, import_react97.useEffect)(() => {
     live2.current = true;
     let disposed = false;
@@ -97641,7 +97657,7 @@ var STATE_TEXT2 = {
   "temporarily-unavailable": "SpaceXSI is temporarily unavailable. Retry without signing out."
 };
 var EMPTY_MODELS2 = "No models are available for this SpaceXSI account.";
-function XaiPlanSettings({ actions, apply: apply3, provider }) {
+function XaiPlanSettings({ actions, apply: apply2, provider }) {
   const [status, setStatus] = (0, import_react98.useState)(null);
   const [pending, setPending] = (0, import_react98.useState)(null);
   const [error, setError] = (0, import_react98.useState)("");
@@ -97652,8 +97668,8 @@ function XaiPlanSettings({ actions, apply: apply3, provider }) {
   const busy = (0, import_react98.useRef)(null);
   const lastState = (0, import_react98.useRef)(null);
   const lastCatalogRev = (0, import_react98.useRef)(null);
-  const applyRef = (0, import_react98.useRef)(apply3);
-  applyRef.current = apply3;
+  const applyRef = (0, import_react98.useRef)(apply2);
+  applyRef.current = apply2;
   const windowRef = (0, import_react98.useRef)(null);
   (0, import_react98.useEffect)(() => {
     live2.current = true;
@@ -99803,13 +99819,13 @@ function UsedBy({ bots, size = 20, max = 4 }) {
     bots.length > max ? (0, import_react101.createElement)("span", { className: "bt-used-by-more" }, `+${bots.length - max}`) : null
   );
 }
-function KeyEditor({ provider, apply: apply3, actions, compact: compact2 = false }) {
+function KeyEditor({ provider, apply: apply2, actions, compact: compact2 = false }) {
   const [value, setValue] = (0, import_react101.useState)("");
   const [saved, setSaved] = (0, import_react101.useState)(false);
   const ready = value.trim() !== "";
   const save = () => {
     if (!ready) return;
-    void apply3(actions.setProviderKey(provider.id, value)).then((ok) => {
+    void apply2(actions.setProviderKey(provider.id, value)).then((ok) => {
       if (ok) {
         setValue("");
         setSaved(true);
@@ -100391,7 +100407,7 @@ function ProviderEditor({ kind, id, actions, roster }) {
       busy.current = false;
     });
   };
-  const apply3 = (promise) => translated(promise).then(
+  const apply2 = (promise) => translated(promise).then(
     () => {
       void load(false);
       return true;
@@ -100424,8 +100440,8 @@ function ProviderEditor({ kind, id, actions, roster }) {
     "div",
     { ref: page, className: "bt-pv-page", "data-tour": "provider-page" },
     (0, import_react101.createElement)(Hero, { detail, draft, kind, roster }),
-    isChatGPT && actions.chatgpt && kind !== "custom" ? (0, import_react101.createElement)(ChatGPTSettings, { actions, apply: apply3, provider: !detail.isNew ? { ...detail, models: detail.models?.served ?? [] } : void 0 }) : null,
-    isXaiPlan && actions.xaiPlan && kind !== "custom" ? (0, import_react101.createElement)(XaiPlanSettings, { actions, apply: apply3, provider: !detail.isNew ? { ...detail, models: detail.models?.served ?? [] } : void 0 }) : null,
+    isChatGPT && actions.chatgpt && kind !== "custom" ? (0, import_react101.createElement)(ChatGPTSettings, { actions, apply: apply2, provider: !detail.isNew ? { ...detail, models: detail.models?.served ?? [] } : void 0 }) : null,
+    isXaiPlan && actions.xaiPlan && kind !== "custom" ? (0, import_react101.createElement)(XaiPlanSettings, { actions, apply: apply2, provider: !detail.isNew ? { ...detail, models: detail.models?.served ?? [] } : void 0 }) : null,
     showConnection ? (0, import_react101.createElement)(
       "section",
       { className: "bt-set-section" },
@@ -101354,7 +101370,7 @@ function Attention({ roster, actions, run: run2, view, setView, loaded, needsMod
   const readOnly = Boolean(roster?.readOnly);
   const navigate = onNavigate ?? actions.openSettings;
   const missing = (view?.providers ?? []).filter((provider) => provider.key && !provider.key.configured).map((provider) => ({ provider, users: usersOf(provider, roster) })).filter((entry) => entry.users.length > 0);
-  const apply3 = (promise) => run2(translated(promise).then((next) => {
+  const apply2 = (promise) => run2(translated(promise).then((next) => {
     if (next?.providers) setView(next);
     void actions.refreshModels?.();
   }));
@@ -101376,7 +101392,7 @@ function Attention({ roster, actions, run: run2, view, setView, loaded, needsMod
         (0, import_react103.createElement)("span", { className: "bt-ov-alert-title" }, t("{provider} needs an API key", { provider: provider.name })),
         (0, import_react103.createElement)("span", { className: "bt-ov-alert-meta" }, (0, import_react103.createElement)(UsedBy, { bots: users, size: 16, max: 3 }), t("Used by {names}", { names: users.map((bot) => bot.name).join(t(", ")) }))
       ),
-      provider.key.writable && !readOnly ? (0, import_react103.createElement)(KeyEditor, { provider, apply: apply3, actions, compact: true }) : (0, import_react103.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => navigate("models") }, t("Open"))
+      provider.key.writable && !readOnly ? (0, import_react103.createElement)(KeyEditor, { provider, apply: apply2, actions, compact: true }) : (0, import_react103.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => navigate("models") }, t("Open"))
     )),
     // Close Settings before opening the conversation that reported the failure.
     stuck.map((bot) => (0, import_react103.createElement)(
@@ -102984,7 +103000,7 @@ function UsagePage({ roster, actions, focusId }) {
     if (savedModelColors && typeof savedModelColors === "object" && !Array.isArray(savedModelColors)) {
       for (const [k, v] of Object.entries(savedModelColors)) out[k] = v;
     }
-    const apply3 = (overlay) => {
+    const apply2 = (overlay) => {
       if (!overlay) return;
       if (overlay.reset) {
         for (const k of Object.keys(out)) delete out[k];
@@ -102994,9 +103010,9 @@ function UsagePage({ roster, actions, focusId }) {
         else out[k] = v;
       }
     };
-    apply3(colorConfirmed.current);
-    apply3(colorInFlight.current);
-    apply3(colorPending.current);
+    apply2(colorConfirmed.current);
+    apply2(colorInFlight.current);
+    apply2(colorPending.current);
     return out;
   }, [savedModelColors, colorRev]);
   const setModelColor = (modelKey, color, { debounce = false } = {}) => {
@@ -103826,7 +103842,7 @@ function NetworkSection() {
     };
   }, [proxyApi]);
   if (!proxyApi) return null;
-  const apply3 = (next) => {
+  const apply2 = (next) => {
     const seq = ++epochRef.current;
     setBusy(true);
     setError("");
@@ -103856,13 +103872,13 @@ function NetworkSection() {
     setError("");
     if (nextMode === "custom") {
       if (url.trim() !== "") {
-        apply3({ mode: "custom", url: url.trim(), bypass: bypass.trim() });
+        apply2({ mode: "custom", url: url.trim(), bypass: bypass.trim() });
       } else {
         setTimeout(() => urlInputRef.current?.focus({ preventScroll: true }), 0);
       }
       return;
     }
-    apply3({ mode: nextMode, url: url.trim(), bypass: bypass.trim() });
+    apply2({ mode: nextMode, url: url.trim(), bypass: bypass.trim() });
   };
   const saveCustom = (event) => {
     event?.preventDefault();
@@ -103872,7 +103888,7 @@ function NetworkSection() {
       urlInputRef.current?.focus({ preventScroll: true });
       return;
     }
-    apply3({ mode: "custom", url: url.trim(), bypass: bypass.trim() });
+    apply2({ mode: "custom", url: url.trim(), bypass: bypass.trim() });
   };
   const dirty = saved === null || saved.mode !== "custom" || saved.url !== url.trim() || saved.bypass !== bypass.trim();
   return (0, import_react107.createElement)(
@@ -104117,18 +104133,18 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
   const [jump, setJump] = (0, import_react107.useState)(0);
   const navigate = (0, import_react107.useMemo)(() => (route2, counted) => {
     const [nextPage = "general", nextId = null] = route2;
-    const apply3 = () => {
+    const apply2 = () => {
       if (counted) setJump((count) => count + 1);
       return hostActions.openSettings(...route2);
     };
     const same2 = (asked) => asked?.page === nextPage && (asked.id ?? null) === nextId;
     if (tourRef.current || same2(routeRef.current)) {
       if (transition.busy() && !same2(askedRef.current)) transition.cancel();
-      return apply3();
+      return apply2();
     }
     if (transition.busy() && same2(askedRef.current)) return void 0;
     askedRef.current = { page: nextPage, id: nextId };
-    transition.start(apply3);
+    transition.start(apply2);
     return void 0;
   }, [hostActions, transition]);
   const actions = (0, import_react107.useMemo)(
@@ -106618,29 +106634,29 @@ var savePrefs = (next) => {
   }
   return next;
 };
-var listeners7 = /* @__PURE__ */ new Set();
+var listeners6 = /* @__PURE__ */ new Set();
 var current = prefsNow();
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("storage", (event) => {
     if (event.key !== null && event.key !== NOTIFY_KEY) return;
     current = prefsNow();
-    for (const run2 of listeners7) run2();
+    for (const run2 of listeners6) run2();
   });
 }
 function useNotifyPrefs() {
   const [, bump] = (0, import_react110.useState)(0);
   (0, import_react110.useEffect)(() => {
     const run2 = () => bump((value) => value + 1);
-    listeners7.add(run2);
+    listeners6.add(run2);
     return () => {
-      listeners7.delete(run2);
+      listeners6.delete(run2);
     };
   }, []);
   return current;
 }
 function changeNotify(change) {
   current = savePrefs(writeNotifyPrefs(current, change));
-  for (const run2 of listeners7) run2();
+  for (const run2 of listeners6) run2();
   return current;
 }
 function NotificationWatcher({ useSessions, useSessionStatus, useRoster, useWork, useBotCompletions, useRegistry, actions }) {
@@ -106935,7 +106951,7 @@ function callServiceMethod(ctx, serviceName, methodName, ...args) {
 }
 function createSessionStatusSource(ctx) {
   const uiSession = ctx.uiSession;
-  const listeners8 = /* @__PURE__ */ new Set();
+  const listeners7 = /* @__PURE__ */ new Set();
   let disposed = false;
   let active = null;
   let unsubActive = null;
@@ -106943,7 +106959,7 @@ function createSessionStatusSource(ctx) {
   let fallbackSource = null;
   const emit = () => {
     if (disposed) return;
-    for (const listener of Array.from(listeners8)) listener();
+    for (const listener of Array.from(listeners7)) listener();
   };
   const rebind = () => {
     if (disposed) return;
@@ -106983,9 +106999,9 @@ function createSessionStatusSource(ctx) {
       subscribe: (listener) => {
         if (disposed) return () => {
         };
-        listeners8.add(listener);
+        listeners7.add(listener);
         return () => {
-          listeners8.delete(listener);
+          listeners7.delete(listener);
         };
       }
     },
@@ -106997,7 +107013,7 @@ function createSessionStatusSource(ctx) {
       active = null;
       dottedSource = null;
       fallbackSource = null;
-      listeners8.clear();
+      listeners7.clear();
       dottedFiber?.dispose?.();
     }
   };
@@ -107024,16 +107040,16 @@ var DIALOG_EXIT_MS = 160;
 var BUSY_PHASES = /* @__PURE__ */ new Set(["checking", "downloading", "verifying", "installing"]);
 function snapshotStore(initial) {
   let value = initial;
-  const listeners8 = /* @__PURE__ */ new Set();
+  const listeners7 = /* @__PURE__ */ new Set();
   return {
     getSnapshot: () => value,
     subscribe: (listener) => {
-      listeners8.add(listener);
-      return () => listeners8.delete(listener);
+      listeners7.add(listener);
+      return () => listeners7.delete(listener);
     },
     set: (next) => {
       value = typeof next === "function" ? next(value) : next;
-      for (const listener of [...listeners8]) listener();
+      for (const listener of [...listeners7]) listener();
     }
   };
 }
@@ -107350,7 +107366,7 @@ function sectionOfRoute(page, id, registered) {
   return void 0;
 }
 function settingsShellMirror({ actions, ui, sections }) {
-  const listeners8 = /* @__PURE__ */ new Set();
+  const listeners7 = /* @__PURE__ */ new Set();
   let live2 = true;
   let staged;
   let mirror2;
@@ -107373,7 +107389,7 @@ function settingsShellMirror({ actions, ui, sections }) {
     const next = derive();
     if (mirror2 !== void 0 && next.open === mirror2.open && next.activeId === mirror2.activeId) return;
     mirror2 = next;
-    for (const listener of Array.from(listeners8)) {
+    for (const listener of Array.from(listeners7)) {
       try {
         listener();
       } catch {
@@ -107421,9 +107437,9 @@ function settingsShellMirror({ actions, ui, sections }) {
   return {
     getSnapshot: () => mirror2,
     subscribe: (listener) => {
-      listeners8.add(listener);
+      listeners7.add(listener);
       return () => {
-        listeners8.delete(listener);
+        listeners7.delete(listener);
       };
     },
     actions: mirrorActions,
@@ -107431,7 +107447,7 @@ function settingsShellMirror({ actions, ui, sections }) {
       live2 = false;
       offUi();
       offSections();
-      listeners8.clear();
+      listeners7.clear();
     }
   };
 }
@@ -116418,7 +116434,7 @@ var POLL_MS3 = 2e3;
 var BACKOFF_MAX_MS = 3e4;
 var MERGE_MS = 400;
 function createFileSession(read) {
-  const listeners8 = /* @__PURE__ */ new Set();
+  const listeners7 = /* @__PURE__ */ new Set();
   let state = { status: "loading", text: null, revision: null, base: null, baseRevision: null, reviewed: false, error: null, truncated: false, updatedAt: 0 };
   let order = 0;
   let applied = 0;
@@ -116426,7 +116442,7 @@ function createFileSession(read) {
   let running = null;
   const publish2 = (next) => {
     state = { ...state, ...next };
-    for (const listener of listeners8) listener();
+    for (const listener of listeners7) listener();
   };
   const classify2 = (error) => {
     const code = String(error?.code ?? "");
@@ -116472,8 +116488,8 @@ function createFileSession(read) {
   return {
     getSnapshot: () => state,
     subscribe: (listener) => {
-      listeners8.add(listener);
-      return () => listeners8.delete(listener);
+      listeners7.add(listener);
+      return () => listeners7.delete(listener);
     },
     poll,
     markReviewed: () => {
@@ -116483,7 +116499,7 @@ function createFileSession(read) {
     // The wait before the next read: the tick, stretched after misses.
     delay: () => Math.min(POLL_MS3 * 2 ** Math.min(failures, 4), BACKOFF_MAX_MS),
     stop: () => {
-      listeners8.clear();
+      listeners7.clear();
     }
   };
 }
@@ -121965,7 +121981,7 @@ function noticeApprovals({ work, roster, shownSession, chatCovered = () => false
   if (typeof window !== "undefined" && typeof window.dsBotApp?.notify === "function") return () => {
   };
   const told = /* @__PURE__ */ new Set();
-  const notify4 = () => {
+  const notify3 = () => {
     const approvals = work.getSnapshot().approvals ?? [];
     for (const id of told) {
       if (!approvals.some((entry) => entry.id === id)) told.delete(id);
@@ -121991,8 +122007,8 @@ function noticeApprovals({ work, roster, shownSession, chatCovered = () => false
       };
     }
   };
-  notify4();
-  return work.subscribe(notify4);
+  notify3();
+  return work.subscribe(notify3);
 }
 
 // src/client/open-listed.js
@@ -122638,7 +122654,7 @@ init_i18n();
 var inject = ["sessions", "uiWorkspace", "uiConversation", "uiSession", "slots", "theme", "layout"];
 var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || String(globalThis.navigator?.platform ?? "").startsWith("Win");
 var SuppressTakeover = () => (0, import_react148.createElement)("span", { "data-bt-suppress-takeover": "", hidden: true });
-function apply2(ctx) {
+function apply(ctx) {
   ctx.effect(() => installTitle(document), "ds-bot: window title");
   ctx.effect(() => {
     const initialLocale = ctx.get("locale");

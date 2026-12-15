@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { splitMessageText, splitReplyBlocks, splitMessagesEnabled, setSplitMessages } from '../src/client/message-split.js'
-import { BUBBLE_GAP, bubbleGap, setBubbleGap } from '../src/client/bubble-gap.js'
+import { BUBBLE_GAP, UTIME_GAP, bubbleGap, utimeGap, setUtimeGap, setBubbleGap } from '../src/client/bubble-gap.js'
 
 test('splits a reply at blank lines, keeping order', () => {
   assert.deepEqual(splitMessageText('第一段\n\n第二段\n\n\n第三段'), ['第一段', '第二段', '第三段'])
@@ -123,6 +123,23 @@ test('bubble gap defaults to 4px, persists, and clamps to 0–24', () => {
   assert.equal(bubbleGap(storage), 0)
   data.set('ds-bot:bubble-gap', 'oops')
   assert.equal(bubbleGap(storage), 4)
+})
+
+test('time gap under the last bubble defaults to 8px, persists, and clamps to 0–24', () => {
+  const data = new Map()
+  const storage = {
+    getItem: key => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => { data.set(key, String(value)) },
+  }
+  assert.equal(UTIME_GAP.fallback, 8)
+  assert.equal(utimeGap(storage), 8)
+  setUtimeGap(12, storage)
+  assert.equal(utimeGap(storage), 12)
+  setUtimeGap(99, storage)
+  assert.equal(utimeGap(storage), 24)
+  setUtimeGap(-1, storage)
+  assert.equal(utimeGap(storage), 0)
+  assert.equal(bubbleGap(storage), 4, 'the two gap settings stay independent')
 })
 
 test('the split switch defaults on and can be turned off', () => {

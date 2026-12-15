@@ -26,6 +26,7 @@ export const STORAGE = Object.freeze({
   workspaceTabs: 'dsb.workspace.tabs.v1',
   splitMessages: 'ds-bot:split-messages',
   bubbleGap: 'ds-bot:bubble-gap',
+  utimeGap: 'ds-bot:utime-gap',
 })
 
 // Session-scoped browser storage keys (window.sessionStorage).

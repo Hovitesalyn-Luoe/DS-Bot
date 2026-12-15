@@ -1035,6 +1035,8 @@ export const ZH = {
   'One blank line starts a new bubble; code blocks, tables and lists stay whole.': '一个空行开始新气泡；代码块、表格和列表保持整块。',
   'Gap between split bubbles': '气泡间距',
   'Space between the bubbles one reply is split into.': '同一条回复被拆成多个气泡时的间距。',
+  'Gap to the message time': '气泡与时间的间距',
+  'Space between the last bubble and the time shown below it.': '最后一条气泡与下方时间之间的间距。',
   Bubble: '气泡',
   Flat: '平铺',
   'Bubble width': '气泡宽度',
