@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { splitMessageText, splitReplyBlocks, splitMessagesEnabled, setSplitMessages } from '../src/client/message-split.js'
 import { BUBBLE_GAP, UTIME_GAP, bubbleGap, utimeGap, setUtimeGap, setBubbleGap } from '../src/client/bubble-gap.js'
 
@@ -140,6 +141,23 @@ test('time gap under the last bubble defaults to 8px, persists, and clamps to 0â
   setUtimeGap(-1, storage)
   assert.equal(utimeGap(storage), 0)
   assert.equal(bubbleGap(storage), 4, 'the two gap settings stay independent')
+})
+
+test('the time gap setting reaches the assistant and both user time rows', () => {
+  const css = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
+  // Every rule subtracts its container's own flex gap, so the slider value is the
+  // total bubble-to-time gap: .bt-astack 4px, .bt-ustack 8px, .bt-urow 6px.
+  for (const [selector, gap] of [
+    ['.bt-astack>.bt-utime', '4px'],
+    ['.bt-ustack>.bt-utime', '8px'],
+    ['.bt-urow>.bt-utime', '6px'],
+  ]) {
+    assert.ok(css.includes(`body:not([data-bt-layout=flat]) ${selector}{margin-top:calc(var(--bt-utime-gap,8px) - ${gap})}`), selector)
+  }
+  assert.ok(css.includes('.bt-astack{display:flex;flex-direction:column;align-items:flex-start;gap:4px'))
+  assert.ok(css.includes('.bt-urow{display:flex;flex-direction:column;align-items:flex-end;gap:6px'))
+  const user = readFileSync(new URL('../src/client/user-message.js', import.meta.url), 'utf8')
+  assert.ok(user.includes('.bt-ustack{min-width:0;max-width:calc(var(--bt-msg-w) * 100%);display:flex;flex-direction:column;align-items:flex-end;gap:8px}'))
 })
 
 test('the split switch defaults on and can be turned off', () => {

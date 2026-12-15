@@ -183,6 +183,8 @@ body{--bt-msg-w:.8;--bt-flat-w:1}
 .bt-msg[data-join-bottom]>.bt-msg-line>.bt-bubble{border-end-start-radius:4px}
 body:not([data-bt-layout=flat]) .bt-astack>.bt-msg+.bt-msg{margin-top:calc(var(--bt-bubble-gap,4px) - 4px)}
 body:not([data-bt-layout=flat]) .bt-astack>.bt-utime{margin-top:calc(var(--bt-utime-gap,8px) - 4px)}
+body:not([data-bt-layout=flat]) .bt-ustack>.bt-utime{margin-top:calc(var(--bt-utime-gap,8px) - 8px)}
+body:not([data-bt-layout=flat]) .bt-urow>.bt-utime{margin-top:calc(var(--bt-utime-gap,8px) - 6px)}
 .bt-bubble .bt-md>*+*{margin-top:10px}
 .bt-bubble .bt-md>*+:is(h1,h2){margin-top:16px}
 .bt-bubble .bt-md>*+h3{margin-top:14px}
