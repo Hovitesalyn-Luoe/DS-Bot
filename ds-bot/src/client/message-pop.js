@@ -4,7 +4,7 @@ import { reducedMotion } from './effects.js'
 // A bubble that appears on its own (a sent message, a reply that starts streaming) gets a
 // short pop-in. Bubbles that mount together in one batch are a transcript being drawn —
 // opening a chat, switching sessions, restoring history — and stay still.
-const BATCH_MS = 90
+const BATCH_MS = 50
 const MAX_SOLO = 3
 
 let batch = null

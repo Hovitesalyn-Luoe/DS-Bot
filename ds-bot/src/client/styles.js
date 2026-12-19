@@ -189,8 +189,8 @@ body:not([data-bt-layout=flat]) .bt-urow>.bt-utime{margin-top:calc(var(--bt-utim
    The host's own submission echo is the avatar-less row DSH paints before the durable message
    exists; hiding it lets DS Bot's bubble and avatar be the one arrival that pops. */
 [data-submission-echo],[data-pending-steering]{display:none}
-@keyframes bt-msg-pop{0%{opacity:0;transform:translateY(6px) scale(.94)}55%{opacity:1;transform:translateY(-1px) scale(1.02)}100%{opacity:1;transform:none}}
-.bt-msg[data-bt-pop],.bt-umsg[data-bt-pop]{animation:bt-msg-pop .26s cubic-bezier(.22,1,.36,1) both}
+@keyframes bt-msg-pop{0%{opacity:0;transform:translateY(4px) scale(.97)}60%{opacity:1;transform:translateY(0) scale(1.01)}100%{opacity:1;transform:none}}
+.bt-msg[data-bt-pop],.bt-umsg[data-bt-pop]{animation:bt-msg-pop .18s cubic-bezier(.22,1,.36,1) both}
 .bt-msg[data-bt-pop]{transform-origin:0 100%}
 .bt-umsg[data-bt-pop]{transform-origin:100% 100%}
 @media (prefers-reduced-motion:reduce){.bt-msg[data-bt-pop],.bt-umsg[data-bt-pop]{animation:none}}
