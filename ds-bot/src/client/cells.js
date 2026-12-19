@@ -32,6 +32,7 @@ import { useSessionMentions } from './session-mentions.js'
 import { ReplyGuide } from './reading.js'
 import { consumeEarlierPages, peekEarlierPage, peekEarlierPages, primeEarlierPage, primeEarlierPages } from './earlier-cache.js'
 import { noHover, useViewport, viewBottom } from './motion.js'
+import { usePopIn } from './message-pop.js'
 import { HoverTip, createHoverGroup } from './ui/hover.js'
 import { measureScrollFade } from './ui/scroll-fade.js'
 import { BtwCardView } from './btw.js'
@@ -271,6 +272,7 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
     [linked, live, labels, mentions, mediaSessionId, selfId, openFile, revealFolder, openPreviewUrl],
   )
   const row = useRef(null)
+  usePopIn(row)
   // Touch has no hover: a tap on the bubble opens its tools, a tap elsewhere
   // closes them. Interactive targets keep their own meaning.
   const [toolsOpen, setToolsOpen] = useState(false)
@@ -895,6 +897,8 @@ function MaskedUserInline({ text, spans, revealed: controlledRevealed = null, on
 
 function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, renderUserText, showTime = false }) {
   const fullText = row.text ?? ''
+  const rowRef = useRef(null)
+  usePopIn(rowRef)
   const customRender = typeof renderUserText === 'function'
     ? renderUserText
     : (typeof actions?.renderUserText === 'function' ? actions.renderUserText : null)
@@ -952,7 +956,7 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
     : ''
   const showBubble = Boolean(body || code !== undefined || (!hasRich && (row.images || fileNames)))
   const hasMeta = row.via !== undefined || (showTime && Number.isFinite(row.time))
-  return h('div', { className: 'bt-urow', ...messageAnchor(row.sessionId ?? sessionId, row.turn, 'prompt', sessionEventMessageId(row.seq)) },
+  return h('div', { ref: rowRef, className: 'bt-urow', ...messageAnchor(row.sessionId ?? sessionId, row.turn, 'prompt', sessionEventMessageId(row.seq)) },
     attachments,
     showBubble ? h('div', { className: 'bt-ububble', 'data-folded': folded || undefined, 'data-text-interaction-source': body || code !== undefined ? '' : undefined },
       control ? h('div', { className: 'bt-fold-body' }, area) : area,
