@@ -13,6 +13,7 @@ import { DeepViewFileRows } from './ui/deep-view.js'
 import { t } from './i18n.js'
 import { lruGet, lruSet } from './memo.js'
 import { noHover } from './motion.js'
+import { usePopIn } from './message-pop.js'
 import { Dialog } from './ui/dialog.js'
 import { messagePopupRoot } from './popup-ownership.js'
 import { clockLabel, clockTime, messageClock } from './text.js'
@@ -504,6 +505,7 @@ export function UserMessageCell({ node, sessionId, useRoster, actions, renderMes
     [text, fullSecrets, revealedSecrets],
   )
   const row = useRef(null)
+  usePopIn(row)
   // Touch has no hover: a tap on the bubble opens its copy tool, a tap elsewhere closes it.
   const [toolsOpen, setToolsOpen] = useState(false)
   useEffect(() => {
