@@ -9,14 +9,19 @@
 // resumes following. Nothing here touches layout or scroll geometry.
 export const NEAR_BOTTOM_PX = 24
 export const REPIN_GAP_MS = 150
+// Within this of the floor the reader is at the very bottom: DSH treats the same
+// distance (`< 1`) as "reached the floor" and follows again, so this needs no
+// downward-motion proof.
+export const AT_FLOOR_PX = 1
 
-// `following` is the mirrored `data-bt-following-tail` value ('true' | 'false' | null).
-// Only a downward move into the band triggers: coming to rest slightly above the bottom
-// after scrolling up must not pull the reader back down.
-export function shouldRepin({ top, previousTop, floor, following, now, lastRepin }) {
+// `following` is the mirrored `data-bt-following-tail` value ('true' | 'false' | null);
+// null with DSH's back-to-bottom button present means the mirror has not caught up yet
+// and DSH is unpinned all the same.
+// `gap` is `floor - top`; `movedDown` says this scroll moved toward the bottom.
+export function shouldRepin({ gap, movedDown, following, now, lastRepin }) {
   if (following !== 'false') return false
-  if (!Number.isFinite(top) || !Number.isFinite(floor)) return false
-  if (!(top > previousTop + 0.5)) return false
-  if (floor - top > NEAR_BOTTOM_PX || floor - top < -0.5) return false
+  if (!Number.isFinite(gap)) return false
+  if (gap > NEAR_BOTTOM_PX || gap < -0.5) return false
+  if (!movedDown && gap > AT_FLOOR_PX) return false
   return now - lastRepin >= REPIN_GAP_MS
 }

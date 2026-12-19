@@ -629,25 +629,41 @@ export function useTranscriptView(headRef) {
         bottom: Math.round(viewBottom() - box.bottom + composerInset + 8),
       }
       setView(prev => (prev && Object.keys(next).every(key => prev[key] === next[key]) ? prev : next))
+      // Sitting exactly at the bottom while DSH reports it is not following (its scroll
+      // sample can miss while the floor grows): no further scroll event will arrive, so
+      // re-pin from here.
+      repinIfNearBottom(scroller, false)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
+    const debugRepin = (() => {
+      try { return globalThis.localStorage?.getItem('ds-bot:repin-debug') === '1' } catch { return false }
+    })()
+    const backButton = (scroller) => {
+      const scope = scroller.closest?.('[data-bt-center]') ?? scroller.parentElement ?? document
+      return scroller.querySelector?.('[data-bt-to-bottom]') ?? scope.querySelector?.('[data-bt-to-bottom]') ?? null
+    }
     // A reader who scrolls back to the bottom while DSH is not following gets
     // following resumed through DSH's own back-to-bottom button (see scroll-repin.js).
-    const repinIfNearBottom = (scroller) => {
+    function repinIfNearBottom(scroller, movedDown) {
       const top = scroller.scrollTop
       const floor = Math.max(0, (scroller.scrollHeight ?? 0) - (scroller.clientHeight ?? 0))
+      const gap = floor - top
+      const attr = scroller.getAttribute?.('data-bt-following-tail') ?? null
+      const back = backButton(scroller)
+      // A missing mirror attribute with DSH's button present means the mirror has not
+      // caught up yet: DSH only renders that button while it is not following.
+      const following = attr === 'true' ? 'true' : attr === 'false' ? 'false' : (back !== null ? 'false' : 'true')
       const now = Date.now()
-      if (!shouldRepin({ top, previousTop: lastTop, floor, following: scroller.getAttribute?.('data-bt-following-tail'), now, lastRepin })) return
-      const scope = scroller.closest?.('[data-bt-center]') ?? scroller.parentElement ?? document
-      const back = scope.querySelector?.('[data-bt-to-bottom]')
-      if (!back) return
+      const ok = shouldRepin({ gap, movedDown, following, now, lastRepin })
+      if (debugRepin) console.log('[ds-bot:repin]', { top, prev: lastTop, floor, gap, attr, following, button: back !== null, movedDown, ok })
+      if (!ok || back === null) return
       lastRepin = now
       back.click()
     }
     const onScroll = (event) => {
       if (watched?.isConnected && event.target !== watched) return
       if (event.target === watched && watched) {
-        repinIfNearBottom(watched)
+        repinIfNearBottom(watched, watched.scrollTop > lastTop + 0.5)
         lastTop = watched.scrollTop
       }
       schedule()
