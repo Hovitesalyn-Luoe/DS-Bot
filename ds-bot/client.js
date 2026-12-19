@@ -45281,10 +45281,10 @@ body[data-bt-effects=off] .bt-typing-task:active:not(:disabled){scale:none!impor
 body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collapse"],.bt-to-bottom,.bt-news,.bt-typing,.bt-typing-text,.bt-typing-label){animation:none!important}
 /* DSH's tail-of-turn changed-files card, dressed in DS Bot's own bubble so it reads as part of
    the Bot's message instead of a separate system card. */
-[data-changed-files]{position:relative;background:var(--bt-bubble)!important;color:var(--bt-ink)!important;border:0!important;border-radius:12px!important;margin:6px 0 0 40px!important;max-width:min(560px,calc(100% - 40px))!important;box-sizing:border-box;overflow:visible!important}
-[data-changed-files]:not([data-bt-avatar])::before{content:"妹";position:absolute;left:-40px;top:0;display:grid;place-items:center;width:30px;height:30px;border-radius:999px;background:var(--bt-accent);color:#fff;font-size:13px;font-weight:600;line-height:1}
-[data-changed-files] .bt-changes-avatar{position:absolute;left:-40px;top:0;display:flex;width:30px;height:30px;border-radius:999px;overflow:hidden}
-[data-changed-files] .bt-changes-avatar>.bt-mark{width:30px!important;height:30px!important;flex:none}
+[data-changed-files]{--bt-changes-avatar-size:30px;--bt-changes-gap:10px;--bt-changes-radius:12px;--bt-changes-avatar-radius:999px;position:relative;background:var(--bt-bubble)!important;color:var(--bt-ink)!important;border:0!important;border-radius:var(--bt-changes-radius)!important;margin:6px 0 0 calc(var(--bt-changes-avatar-size) + var(--bt-changes-gap))!important;max-width:min(560px,calc(100% - var(--bt-changes-avatar-size) - var(--bt-changes-gap)))!important;box-sizing:border-box;overflow:visible!important}
+[data-changed-files]:not([data-bt-avatar])::before{content:"妹";position:absolute;left:calc(-1 * (var(--bt-changes-avatar-size) + var(--bt-changes-gap)));top:0;display:grid;place-items:center;width:var(--bt-changes-avatar-size);height:var(--bt-changes-avatar-size);border-radius:var(--bt-changes-avatar-radius);background:var(--bt-accent);color:#fff;font-size:13px;font-weight:600;line-height:1}
+[data-changed-files] .bt-changes-avatar{position:absolute;left:calc(-1 * (var(--bt-changes-avatar-size) + var(--bt-changes-gap)));top:0;display:flex;width:var(--bt-changes-avatar-size);height:var(--bt-changes-avatar-size);border-radius:var(--bt-changes-avatar-radius);overflow:hidden}
+[data-changed-files] .bt-changes-avatar>.bt-mark{width:100%!important;height:100%!important;flex:none}
 [data-changed-files] button{color:inherit!important;font-family:inherit!important}
 [data-changed-files] [class$="_header"]{height:auto!important;padding:8px 12px!important;gap:8px!important;background:transparent!important}
 [data-changed-files] [class$="_tile"]{width:32px!important;height:32px!important;border:0!important;border-radius:9px!important;background:var(--bt-hover)!important}
@@ -121467,10 +121467,26 @@ function precedingMark(card) {
   }
   return found;
 }
+function precedingBubble(card) {
+  let found = null;
+  for (const bubble2 of document.querySelectorAll(".bt-bubble, .bt-ububble")) {
+    if (card.compareDocumentPosition(bubble2) & Node.DOCUMENT_POSITION_PRECEDING) found = bubble2;
+  }
+  return found;
+}
 function dress(card) {
   if (card.hasAttribute("data-bt-avatar")) return;
   const mark2 = precedingMark(card);
   if (!mark2) return;
+  const markRect = mark2.getBoundingClientRect();
+  const bubble2 = precedingBubble(card);
+  const bubbleStyle = bubble2 === null ? null : getComputedStyle(bubble2);
+  const bubbleRect = bubble2?.getBoundingClientRect();
+  if (markRect.width > 1) card.style.setProperty("--bt-changes-avatar-size", `${Math.round(markRect.width)}px`);
+  if (bubbleRect !== void 0) card.style.setProperty("--bt-changes-gap", `${Math.max(0, Math.round(bubbleRect.left - markRect.right))}px`);
+  if (bubbleStyle) card.style.setProperty("--bt-changes-radius", bubbleStyle.borderTopLeftRadius);
+  const markRadius = getComputedStyle(mark2).borderTopLeftRadius;
+  if (markRadius) card.style.setProperty("--bt-changes-avatar-radius", markRadius);
   const holder = document.createElement("span");
   holder.className = "bt-changes-avatar";
   holder.setAttribute("aria-hidden", "true");

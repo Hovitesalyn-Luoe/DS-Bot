@@ -10,10 +10,27 @@ function precedingMark(card) {
   return found
 }
 
+function precedingBubble(card) {
+  let found = null
+  for (const bubble of document.querySelectorAll('.bt-bubble, .bt-ububble')) {
+    if (card.compareDocumentPosition(bubble) & Node.DOCUMENT_POSITION_PRECEDING) found = bubble
+  }
+  return found
+}
+
 function dress(card) {
   if (card.hasAttribute('data-bt-avatar')) return
   const mark = precedingMark(card)
   if (!mark) return
+  const markRect = mark.getBoundingClientRect()
+  const bubble = precedingBubble(card)
+  const bubbleStyle = bubble === null ? null : getComputedStyle(bubble)
+  const bubbleRect = bubble?.getBoundingClientRect()
+  if (markRect.width > 1) card.style.setProperty('--bt-changes-avatar-size', `${Math.round(markRect.width)}px`)
+  if (bubbleRect !== undefined) card.style.setProperty('--bt-changes-gap', `${Math.max(0, Math.round(bubbleRect.left - markRect.right))}px`)
+  if (bubbleStyle) card.style.setProperty('--bt-changes-radius', bubbleStyle.borderTopLeftRadius)
+  const markRadius = getComputedStyle(mark).borderTopLeftRadius
+  if (markRadius) card.style.setProperty('--bt-changes-avatar-radius', markRadius)
   const holder = document.createElement('span')
   holder.className = 'bt-changes-avatar'
   holder.setAttribute('aria-hidden', 'true')
