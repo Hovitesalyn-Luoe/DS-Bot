@@ -10,7 +10,7 @@ import { ActivityIndicator } from './activity-row.js'
 import { clockLabel, EarlierParts, newDividerIn, openingTurn, unseenSince } from './cells.js'
 import { syncHostAncestors } from './chat-room.js'
 import { GoalIsland, goalView } from './goal.js'
-import { shouldRepin } from './scroll-repin.js'
+import { leftAtBottom, shouldRepin } from './scroll-repin.js'
 import { onWindowResize } from './window-resize.js'
 import { LearningIslandPod, usePendingLearning } from './learning-card.js'
 import { ApprovalIslandPod, MemberWorkIslandPod, memberWorkCount, roomApprovals } from './member-status.js'
@@ -579,13 +579,20 @@ export function pinWatch() {
 // New-message pills. "N new messages ↓" takes Back to bottom's place when
 // replies land while the user is scrolled up; "N new messages ↑" points at an unread
 // divider above the viewport until it has been seen.
-export function useTranscriptView(headRef) {
+// Sessions left by the reader while at the bottom: mounting one again presses DSH's
+// own back-to-bottom button when its reading state comes back unpinned, so a stale
+// saved anchor (left from when DSH sampled an earlier scroll) cannot reopen the chat
+// above the latest messages.
+const bottomOnLeave = new Set()
+
+export function useTranscriptView(headRef, sessionId) {
   const [view, setView] = useState(null)
   useEffect(() => {
     let frame = 0
     let watched = null
     let lastTop = 0
     let lastRepin = 0
+    let wantPin = Boolean(sessionId && bottomOnLeave.has(sessionId))
     const unpinned = pinWatch()
     const inComposer = (record) => {
       const target = record.target
@@ -633,6 +640,22 @@ export function useTranscriptView(headRef) {
       // following, e.g. its scroll sample missed while the floor grew: new content
       // arriving produces no scroll event, so re-pin from here.
       repinIfNearBottom(scroller, false, true)
+      // Back in a session that was left at the bottom: if DSH restored an unpinned
+      // position (a stale reading anchor), go back to the bottom and resume following.
+      if (wantPin) {
+        if (scroller.getAttribute?.('data-bt-following-tail') === 'true') {
+          wantPin = false
+          bottomOnLeave.delete(sessionId)
+        } else {
+          const back = backButton(scroller)
+          if (back !== null) {
+            wantPin = false
+            bottomOnLeave.delete(sessionId)
+            lastRepin = Date.now()
+            back.click()
+          }
+        }
+      }
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
     const debugRepin = (() => {
@@ -681,6 +704,11 @@ export function useTranscriptView(headRef) {
       releaseResize()
       window.visualViewport?.removeEventListener('resize', schedule)
       window.visualViewport?.removeEventListener('scroll', schedule)
+      if (sessionId) {
+        const gap = watched ? Math.max(0, (watched.scrollHeight ?? 0) - (watched.clientHeight ?? 0)) - (watched.scrollTop ?? 0) : NaN
+        if (watched && leftAtBottom({ gap, following: watched.getAttribute?.('data-bt-following-tail') })) bottomOnLeave.add(sessionId)
+        else bottomOnLeave.delete(sessionId)
+      }
     }
   }, [])
   return view
@@ -702,7 +730,7 @@ function NewMessagePills({ sessionId, headRef, useSessions, useUi, useTurnClock 
     }
     return count
   })
-  const view = useTranscriptView(headRef)
+  const view = useTranscriptView(headRef, sessionId)
   const unpinned = view?.unpinned === true
   const [release, setRelease] = useState({ base: null, dismissed: false })
   const [above, setAbove] = useState({ seen: false, dismissed: false })

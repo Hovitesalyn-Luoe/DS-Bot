@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AT_FLOOR_PX, NEAR_BOTTOM_PX, REPIN_GAP_MS, shouldRepin } from '../src/client/scroll-repin.js'
+import { AT_FLOOR_PX, NEAR_BOTTOM_PX, REPIN_GAP_MS, leftAtBottom, shouldRepin } from '../src/client/scroll-repin.js'
 
 const base = { gap: 20, movedDown: true, following: 'false', now: 10_000, lastRepin: 0 }
 
@@ -38,4 +38,12 @@ test('does nothing while DSH is still following or below the band', () => {
 test('debounces repeated clicks after a re-pin', () => {
   assert.equal(shouldRepin({ ...base, now: REPIN_GAP_MS - 1 }), false)
   assert.equal(shouldRepin({ ...base, now: REPIN_GAP_MS }), true)
+})
+
+test('a session is remembered as left at the bottom when following or within the band', () => {
+  assert.equal(leftAtBottom({ gap: 0, following: 'true' }), true)
+  assert.equal(leftAtBottom({ gap: 500, following: 'true' }), true)
+  assert.equal(leftAtBottom({ gap: NEAR_BOTTOM_PX, following: 'false' }), true)
+  assert.equal(leftAtBottom({ gap: NEAR_BOTTOM_PX + 1, following: 'false' }), false)
+  assert.equal(leftAtBottom({ gap: NaN, following: 'false' }), false)
 })

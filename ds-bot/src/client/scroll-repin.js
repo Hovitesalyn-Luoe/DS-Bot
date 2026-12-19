@@ -29,3 +29,11 @@ export function shouldRepin({ gap, movedDown, following, now, lastRepin, atRest 
   if (!atRest && !movedDown && gap > AT_FLOOR_PX) return false
   return now - lastRepin >= REPIN_GAP_MS
 }
+
+// Whether a session is left with the reader at the bottom: following, or sitting in the
+// near-bottom band. Used to remember "open this session at the bottom again" across a
+// switch, which also clears any older reading anchor DSH kept while unpinned.
+export function leftAtBottom({ gap, following }) {
+  if (following === 'true') return true
+  return Number.isFinite(gap) && gap <= NEAR_BOTTOM_PX
+}
