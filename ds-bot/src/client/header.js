@@ -606,6 +606,13 @@ export function useTranscriptView(headRef, sessionId) {
     }
     const observer = new MutationObserver((records) => {
       if (records.length > 0 && records.every(inComposer)) return
+      // DSH dropped following while the reader never left the bottom. Press its
+      // back-to-bottom button in this same task (before paint) so the unpinned frame
+      // is never painted before the re-pin jump; waiting for the rAF measure would
+      // show one frame at the old position, then a jump.
+      if (watched && !awayFromBottom && records.some(record => record.type === 'attributes' && record.attributeName === 'data-bt-following-tail')) {
+        repinIfNearBottom(watched, false, true)
+      }
       schedule()
     })
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => schedule()) : null
