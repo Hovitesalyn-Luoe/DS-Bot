@@ -26,6 +26,7 @@ import { Dialog } from './ui/dialog.js'
 import { LAYER } from './ui/layers.js'
 import { InboxEntry, waitLineOf, waitsOf } from './inbox-summary.js'
 import { awayText, minutesLabel, statusFacts, useMinuteNow, waitText } from './bot-status.js'
+import { onWindowResize } from './window-resize.js'
 
 // Maximum retries to collapse DSH's own sidebar before stopping, so a shell that
 // stays uncollapsed never spins data-bt-collapsing and re-renders forever (#2050).
@@ -1396,8 +1397,7 @@ export function TeamSidebar(props) {
   const resizedAt = useRef(0)
   useEffect(() => {
     const onResize = () => { resizedAt.current = performance.now() }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    return onWindowResize(onResize)
   }, [])
   const quiet = (on) => {
     // Our own collapse of the shell's sidebar lands at once: its slide would drag

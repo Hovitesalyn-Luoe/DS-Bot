@@ -11,6 +11,7 @@ import { clockLabel, EarlierParts, newDividerIn, openingTurn, unseenSince } from
 import { syncHostAncestors } from './chat-room.js'
 import { GoalIsland, goalView } from './goal.js'
 import { shouldRepin } from './scroll-repin.js'
+import { onWindowResize } from './window-resize.js'
 import { LearningIslandPod, usePendingLearning } from './learning-card.js'
 import { ApprovalIslandPod, MemberWorkIslandPod, memberWorkCount, roomApprovals } from './member-status.js'
 import { hasActiveTodos, TodoIslandPod } from './todo-island.js'
@@ -652,7 +653,7 @@ export function useTranscriptView(headRef) {
       schedule()
     }
     document.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', schedule)
+    const releaseResize = onWindowResize(schedule)
     window.visualViewport?.addEventListener('resize', schedule)
     window.visualViewport?.addEventListener('scroll', schedule)
     schedule()
@@ -661,7 +662,7 @@ export function useTranscriptView(headRef) {
       observer.disconnect()
       ro?.disconnect()
       document.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', schedule)
+      releaseResize()
       window.visualViewport?.removeEventListener('resize', schedule)
       window.visualViewport?.removeEventListener('scroll', schedule)
     }

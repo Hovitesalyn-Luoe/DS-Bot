@@ -2,6 +2,7 @@
 // sidebar track in DSH plugin mode. Shared center-column layout lives in `chat-room.js`.
 import { nextCollapsedWidth, trackRoom } from './frame-layout.js'
 import { chatRoom, registerHostCollapsed } from './chat-room.js'
+import { onWindowResize } from './window-resize.js'
 
 export { chatRoom }
 
@@ -112,12 +113,12 @@ export function installFrameWatch(frame) {
   measure()
   const mutations = new MutationObserver((records) => { if (relevant(records)) schedule() })
   mutations.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-sidebar-collapsed', 'data-animating'] })
-  window.addEventListener('resize', schedule)
+  const releaseResize = onWindowResize(schedule)
   return () => {
     offCollapsed()
     cancelAnimationFrame(raf)
     mutations.disconnect()
     observer?.disconnect()
-    window.removeEventListener('resize', schedule)
+    releaseResize()
   }
 }

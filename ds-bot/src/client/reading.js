@@ -4,6 +4,7 @@ import { ArrowUpIcon, ChevronDownIcon } from './icons.js'
 import { t } from './i18n.js'
 import { reducedMotion, stepMenuFocus, useLinger } from './motion.js'
 import { syncHostAncestors } from './chat-room.js'
+import { onWindowResize } from './window-resize.js'
 
 // A Bot reply taller than the chat's visible height is read by scrolling through it. Once
 // its start has scrolled away, a pill under the header takes the reader back there; when
@@ -223,6 +224,7 @@ function watchSize(node, onSize, ownerScroller) {
 // interleave reads and writes.
 const followers = new Map()
 const scrollerReleases = new Map()
+let releaseResize = null
 let frame = 0
 function measureScrollers(targets, precomputedBands) {
   const news = document.querySelector('.bt-news[data-direction=up]')?.getBoundingClientRect()
@@ -250,7 +252,7 @@ function scheduleScroll() {
   if (!frame) frame = requestAnimationFrame(measureScroll)
 }
 export function followScroll(scroller, onFrame) {
-  if (followers.size === 0) window.addEventListener('resize', scheduleScroll)
+  if (followers.size === 0) releaseResize = onWindowResize(scheduleScroll)
   const listeners = followers.get(scroller) ?? new Set()
   followers.set(scroller, listeners)
   listeners.add(onFrame)
@@ -268,7 +270,8 @@ export function followScroll(scroller, onFrame) {
       scrollerReleases.delete(scroller)
     }
     if (followers.size === 0) {
-      window.removeEventListener('resize', scheduleScroll)
+      releaseResize?.()
+      releaseResize = null
       cancelAnimationFrame(frame)
       frame = 0
     }
