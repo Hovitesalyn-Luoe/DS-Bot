@@ -510,9 +510,11 @@ test('unloading DS Bot removes only its own dictionaries', async (t) => {
   removeOwner()
 })
 
-test('built plugin client.js registers all 7 non-English locales synchronously without async regression', async () => {
+test('built plugin client.js registers zh synchronously and loads other locales from assets', async () => {
   const { runInNewContext } = await import('node:vm')
+  const { existsSync } = await import('node:fs')
   const code = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const assetDir = new URL('../assets/locales/', import.meta.url)
   let entry = null
   const stub = () => new Proxy(function () {}, {
     get: (_, key) => (key === 'then' ? undefined : key === Symbol.toPrimitive ? () => '' : stub()),
@@ -521,7 +523,23 @@ test('built plugin client.js registers all 7 non-English locales synchronously w
   })
   const sandbox = {
     window: { __ModuleLoader__: { load: mod => { entry = mod } } },
-    document: { title: '', documentElement: { lang: 'en', dataset: {}, style: { setProperty() {}, removeProperty() {} } }, head: { appendChild() {}, append() {}, querySelector: () => null }, body: { dataset: {}, style: { setProperty() {}, removeProperty() {} } }, createElement: () => ({ dataset: {}, style: {}, remove() {} }), addEventListener() {}, removeEventListener() {} },
+    document: {
+      title: '', baseURI: 'http://localhost/',
+      documentElement: { lang: 'en', dataset: {}, style: { setProperty() {}, removeProperty() {} } },
+      head: {
+        appendChild(script) {
+          const lang = /locales\/([a-z]+)\.js/.exec(script.src)?.[1]
+          const file = new URL(`${lang}.js`, assetDir)
+          if (lang && existsSync(file)) runInNewContext(readFileSync(file, 'utf8'), sandbox)
+          script.onload?.()
+        },
+        append() {}, querySelector: () => null,
+      },
+      body: { dataset: {}, style: { setProperty() {}, removeProperty() {} } },
+      createElement: () => ({ dataset: {}, style: {}, remove() {} }),
+      querySelectorAll: () => [],
+      addEventListener() {}, removeEventListener() {},
+    },
     navigator: { language: 'en', platform: 'MacIntel' },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     console,
@@ -542,7 +560,7 @@ test('built plugin client.js registers all 7 non-English locales synchronously w
   const plugin = entry.factory(() => stub())
   assert.equal(typeof plugin.apply, 'function')
 
-  // Verify the built plugin registers all 7 non-English dictionaries synchronously on installLocale.
+  // zh (and its zh-TW derivation) register synchronously; the rest load as assets.
   const mock = fakeLocale('en')
   const registered = new Map()
   const origRegister = mock.register
@@ -577,11 +595,17 @@ test('built plugin client.js registers all 7 non-English locales synchronously w
     // Only locale initialization at the top of apply() is exercised here.
   }
   try {
-    for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+    for (const loc of ['zh', 'zh-TW']) {
       assert.ok(registered.has(loc), `plugin client.js must synchronously register ${loc}`)
       mock.setActive(loc)
-      const translated = mock.bind('ds-bot')('Settings')
-      assert.notEqual(translated, 'Settings', `plugin client.js must synchronously translate Settings in ${loc}`)
+      assert.notEqual(mock.bind('ds-bot')('Settings'), 'Settings', `plugin client.js must translate Settings in ${loc}`)
+    }
+    for (const loc of ['ja', 'ko', 'es', 'fr', 'de']) {
+      assert.ok(existsSync(new URL(`${loc}.js`, assetDir)), `locale asset ${loc}.js must be built`)
+      mock.setActive(loc)
+      for (let i = 0; i < 40 && !registered.has(loc); i += 1) await new Promise(resolve => setTimeout(resolve, 0))
+      assert.ok(registered.has(loc), `plugin client.js must load ${loc} from its asset`)
+      assert.notEqual(mock.bind('ds-bot')('Settings'), 'Settings', `plugin client.js must translate Settings in ${loc}`)
     }
     mock.setActive('en')
     assert.equal(mock.bind('ds-bot')('Settings'), 'Settings')

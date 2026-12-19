@@ -82,7 +82,7 @@ import {
 } from './session-history.js'
 import { STORAGE } from './storage.js'
 import { freePriority, groupsFor, surfaceGroups, writeMode } from './surface.js'
-import './locales/all.js'
+import './locales/plugin.js'
 import { installLocale, language, t } from './i18n.js'
 import { noteClientError, quietly } from './diagnostics.js'
 import { steerQueued } from './enter-steer.js'

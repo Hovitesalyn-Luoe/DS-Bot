@@ -7,7 +7,7 @@
 // a classic script; the wrapper mirrors packages/client/tsdown.client.ts in
 // deepseek-harness: `require` resolves the shell-seeded platform modules (react,
 // react-dom, ui-primitives, ...), which therefore stay external.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -18,6 +18,23 @@ const OUTPUT = join(PLUGIN, 'client.js')
 const DEEP_VIEW_RICH_OUTPUT = join(PLUGIN, 'assets', 'deep-view-rich.js')
 const RICH_LAZY_PLUGIN = join(PLUGIN, 'src', 'deep-view', 'react', 'rich-lazy-plugin.jsx')
 const PLATFORM_MODULES = ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives']
+const LOCALES_DIR = join(PLUGIN, 'assets', 'locales')
+// The plugin client keeps zh (and the zh-TW derived from it) inside client.js and loads
+// these dictionaries on demand from the host's /api/bot/locales/<lang>.js route.
+export const PLUGIN_LOCALE_ASSETS = [
+  { lang: 'ja', dict: 'JA', hostErrors: 'HOST_ERRORS_JA', dsh: 'DSH_JA' },
+  { lang: 'ko', dict: 'KO', hostErrors: 'HOST_ERRORS_KO', dsh: 'DSH_KO' },
+  { lang: 'es', dict: 'ES', hostErrors: 'HOST_ERRORS_ES', dsh: 'DSH_ES' },
+  { lang: 'fr', dict: 'FR', hostErrors: 'HOST_ERRORS_FR', dsh: 'DSH_FR' },
+  { lang: 'de', dict: 'DE', hostErrors: 'HOST_ERRORS_DE', dsh: 'DSH_DE' },
+]
+const LOCALE_ASSET_NAMES = new Set(PLUGIN_LOCALE_ASSETS.map(entry => entry.lang))
+
+function localeStub(lang) {
+  const entry = PLUGIN_LOCALE_ASSETS.find(item => item.lang === lang)
+  if (!entry) throw new Error(`unknown locale stub: ${lang}`)
+  return `export const ${entry.dict} = {}\nexport const ${entry.hostErrors} = []\nexport const ${entry.dsh} = {}\n`
+}
 
 export function bundleReleaseNotes() {
   return generateReleaseNotesModule()
@@ -36,7 +53,8 @@ export async function bundleClient() {
     external: PLATFORM_MODULES,
     // Every source declaration ships, used or not, as in the hand-written bundle.
     treeShaking: false,
-    // Readable for debugging in the browser: no minification, and Chinese text stays text.
+    // Release build: minified (Chinese text stays text).
+    minify: true,
     charset: 'utf8',
     write: false,
     logLevel: 'silent',
@@ -50,6 +68,22 @@ export async function bundleClient() {
             return { path: RICH_LAZY_PLUGIN }
           }
           return null
+        })
+      },
+    }, {
+      // The plugin client registers zh itself and loads the other dictionaries as
+      // separate assets; replace the desktop build's dynamic imports with empty stubs
+      // so esbuild does not pull those files into client.js.
+      name: 'ds-bot-plugin-locale-stubs',
+      setup(bundler) {
+        bundler.onResolve({ filter: /^\.\/locales\/([a-z]+)\.js$/ }, (args) => {
+          const lang = args.path.slice('./locales/'.length, -'.js'.length)
+          if (!LOCALE_ASSET_NAMES.has(lang) || !args.importer.replaceAll('\\', '/').endsWith('/src/client/i18n.js')) return null
+          return { path: args.path, namespace: 'ds-bot-locale-stub' }
+        })
+        bundler.onLoad({ filter: /.*/, namespace: 'ds-bot-locale-stub' }, (args) => {
+          const lang = args.path.slice('./locales/'.length, -'.js'.length)
+          return { contents: localeStub(lang), loader: 'js' }
         })
       },
     }],
@@ -70,6 +104,38 @@ export async function bundleClient() {
     '})',
     '',
   ].join('\n')
+}
+
+/** The lazily loaded locale dictionaries, keyed by language. */
+export async function bundleLocaleAssets() {
+  const assets = {}
+  for (const entry of PLUGIN_LOCALE_ASSETS) {
+    const contents = [
+      `import { ${entry.dict}, ${entry.hostErrors}, ${entry.dsh} } from './${entry.lang}.js'`,
+      'const packs = globalThis.__dsBotLocalePacks__ = globalThis.__dsBotLocalePacks__ || {}',
+      `packs.${entry.lang} = { dict: ${entry.dict}, hostErrors: ${entry.hostErrors}, dsh: ${entry.dsh} }`,
+      '',
+    ].join('\n')
+    const result = await build({
+      stdin: { contents, resolveDir: join(PLUGIN, 'src', 'client', 'locales'), loader: 'js' },
+      bundle: true,
+      format: 'iife',
+      platform: 'browser',
+      target: 'es2022',
+      minify: true,
+      charset: 'utf8',
+      write: false,
+      logLevel: 'silent',
+    })
+    if (result.warnings.length > 0) throw new Error(`esbuild warnings:\n${result.warnings.map(warning => warning.text).join('\n')}`)
+    if (result.outputFiles.length !== 1) throw new Error(`bundleLocaleAssets expected 1 output file for ${entry.lang}`)
+    assets[entry.lang] = [
+      `// Generated from src/client/locales/${entry.lang}.js by \`npm run build\` (scripts/build-client.mjs). Do not edit by hand.`,
+      result.outputFiles[0].text.trimEnd(),
+      '',
+    ].join('\n')
+  }
+  return assets
 }
 
 const OFFICE_OUTPUT = join(PLUGIN, 'office.js')
@@ -139,11 +205,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const next = await bundleClient()
     const rich = await bundleDeepViewRich()
     const office = await bundleOffice()
+    const locales = await bundleLocaleAssets()
     try { current = readFileSync(OUTPUT, 'utf8') } catch { /* missing counts as stale */ }
     try { currentRich = readFileSync(DEEP_VIEW_RICH_OUTPUT, 'utf8') } catch { /* missing counts as stale */ }
     try { currentOffice = readFileSync(OFFICE_OUTPUT, 'utf8') } catch { /* missing counts as stale */ }
-    if (currentNotes !== releaseNotes || current !== next || currentRich !== rich || currentOffice !== office) {
-      console.error('release-notes-generated.js, client.js, assets/deep-view-rich.js or office.js is stale: run `npm run build` in ds-bot and commit the result')
+    let staleLocales = false
+    for (const [lang, text] of Object.entries(locales)) {
+      let currentLang = null
+      try { currentLang = readFileSync(join(LOCALES_DIR, `${lang}.js`), 'utf8') } catch { /* missing counts as stale */ }
+      if (currentLang !== text) staleLocales = true
+    }
+    if (currentNotes !== releaseNotes || current !== next || currentRich !== rich || currentOffice !== office || staleLocales) {
+      console.error('release-notes-generated.js, client.js, assets/deep-view-rich.js, assets/locales/*.js or office.js is stale: run `npm run build` in ds-bot and commit the result')
       process.exit(1)
     }
   } else {
@@ -151,8 +224,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const next = await bundleClient()
     const rich = await bundleDeepViewRich()
     const office = await bundleOffice()
+    const locales = await bundleLocaleAssets()
     writeIfChanged(OUTPUT, next)
     writeIfChanged(DEEP_VIEW_RICH_OUTPUT, rich)
     writeIfChanged(OFFICE_OUTPUT, office)
+    mkdirSync(LOCALES_DIR, { recursive: true })
+    for (const [lang, text] of Object.entries(locales)) writeIfChanged(join(LOCALES_DIR, `${lang}.js`), text)
   }
 }

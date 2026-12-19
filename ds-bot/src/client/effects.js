@@ -5,7 +5,12 @@ export const effectsTier = () => {
   const tier = typeof document === 'undefined' ? undefined : (document.body?.dataset?.btEffects || document.documentElement?.dataset?.btEffects)
   return tier === 'reduced' || tier === 'off' ? tier : 'full'
 }
-export const systemReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+let motionQuery
+export const systemReducedMotion = () => {
+  if (typeof window === 'undefined') return false
+  if (motionQuery === undefined) motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
+  return motionQuery?.matches === true
+}
 export const reducedMotion = () => effectsTier() === 'off' || systemReducedMotion()
 export const reducedEffects = () => effectsTier() !== 'full' || systemReducedMotion()
 // A page whose code is still loading marks its placeholder with this attribute; the old

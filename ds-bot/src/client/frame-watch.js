@@ -90,10 +90,20 @@ export function installFrameWatch(frame) {
   const addsColumn = (record) => [...record.addedNodes].some(node => node?.nodeType === 1 && (node.matches?.(COLUMNS) || node.querySelector?.(COLUMNS) !== null))
   const relevant = (records) => {
     let hit = false
+    // Many records in one batch share a target (a streaming message rewrites its own
+    // subtree); ask `closest` once per element instead of once per record.
+    const insideChat = new Map()
     for (const record of records) {
       if (record.type === 'attributes') { hit = true; continue }
       const target = record.target
-      if (target?.nodeType === 1 && target.closest?.('[data-chat-flow],[data-composer-card]')) continue
+      if (target?.nodeType === 1) {
+        let inside = insideChat.get(target)
+        if (inside === undefined) {
+          inside = Boolean(target.closest?.('[data-chat-flow],[data-composer-card]'))
+          insideChat.set(target, inside)
+        }
+        if (inside) continue
+      }
       hit = true
       if (!added && addsColumn(record)) added = true
     }

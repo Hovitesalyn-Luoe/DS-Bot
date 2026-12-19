@@ -22,6 +22,7 @@ export async function bundleLink() {
     format: 'esm',
     platform: 'node',
     target: 'node22',
+    minify: true,
     charset: 'utf8',
     legalComments: 'inline',
     banner: {

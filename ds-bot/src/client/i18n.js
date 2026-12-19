@@ -125,6 +125,15 @@ const LOCALE_LOADERS = {
   },
 }
 
+// A single-file consumer (the DSH plugin) can ship some dictionaries as separate assets;
+// its loader registered here wins over the chunk importers above.
+const EXTERNAL_LOCALE_LOADERS = new Map()
+
+export function registerLocaleLoader(lang, loader) {
+  if (!SUPPORTED_LOCALES.has(lang) || typeof loader !== 'function') return
+  EXTERNAL_LOCALE_LOADERS.set(lang, loader)
+}
+
 const loadedPacks = new Map()
 const pendingLoads = new Map()
 const activeSyncHooks = new Set()
@@ -175,7 +184,7 @@ export function ensureLocale(tag, options = {}) {
   if (loadedPacks.has(lang)) return Promise.resolve(loadedPacks.get(lang))
   const inflight = pendingLoads.get(lang)
   if (inflight) return inflight
-  const loader = LOCALE_LOADERS[lang]
+  const loader = EXTERNAL_LOCALE_LOADERS.get(lang) ?? LOCALE_LOADERS[lang]
   if (!loader) return Promise.resolve(null)
   const retries = options.retries ?? localeTestHooks?.retries ?? DEFAULT_LOCALE_RETRIES
   const retryDelayMs = options.retryDelayMs ?? localeTestHooks?.retryDelayMs ?? DEFAULT_LOCALE_RETRY_DELAY_MS

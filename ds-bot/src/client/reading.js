@@ -370,9 +370,19 @@ export function ReplyGuide({ box, active }) {
         ? { current: nextCurrent, outline: nextOutline }
         : prev))
     }
-    const observer = new MutationObserver(syncOutline)
+    // Streaming rewrites the reply many times a second: read headings at most once a frame.
+    let frame = 0
+    const scheduleOutline = () => {
+      if (frame) return
+      if (typeof requestAnimationFrame !== 'function') { syncOutline(); return }
+      frame = requestAnimationFrame(() => { frame = 0; syncOutline() })
+    }
+    const observer = new MutationObserver(scheduleOutline)
     observer.observe(node, { childList: true, subtree: true, characterData: true })
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      if (frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+    }
   }, [long, scroller, activePill])
   useEffect(() => { if (view === null) setMenu(false) }, [view === null])
   useEffect(() => {
