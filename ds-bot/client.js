@@ -43429,12 +43429,12 @@ body:not([data-bt-layout=flat]) .bt-astack>.bt-msg+.bt-msg{margin-top:calc(var(-
 body:not([data-bt-layout=flat]) .bt-astack>.bt-utime{margin-top:calc(var(--bt-utime-gap,8px) - 4px)}
 body:not([data-bt-layout=flat]) .bt-ustack>.bt-utime{margin-top:calc(var(--bt-utime-gap,8px) - 8px)}
 body:not([data-bt-layout=flat]) .bt-urow>.bt-utime{margin-top:calc(var(--bt-utime-gap,8px) - 6px)}
-/* A bubble that arrives on its own pops in; message-pop.js skips batches drawn as history. */
+/* A Bot bubble that arrives on its own pops in; message-pop.js skips batches drawn as history.
+   User messages stay still: the host draws an instant echo first, and animating the durable
+   row after it would read as the same message appearing twice. */
 @keyframes bt-msg-pop{0%{opacity:0;transform:translateY(6px) scale(.94)}55%{opacity:1;transform:translateY(-1px) scale(1.02)}100%{opacity:1;transform:none}}
-.bt-msg[data-bt-pop],.bt-urow[data-bt-pop],.bt-umsg[data-bt-pop]{animation:bt-msg-pop .26s cubic-bezier(.22,1,.36,1) both}
-.bt-msg[data-bt-pop]{transform-origin:0 100%}
-.bt-umsg[data-bt-pop],.bt-urow[data-bt-pop]{transform-origin:100% 100%}
-@media (prefers-reduced-motion:reduce){.bt-msg[data-bt-pop],.bt-urow[data-bt-pop],.bt-umsg[data-bt-pop]{animation:none}}
+.bt-msg[data-bt-pop]{animation:bt-msg-pop .26s cubic-bezier(.22,1,.36,1) both;transform-origin:0 100%}
+@media (prefers-reduced-motion:reduce){.bt-msg[data-bt-pop]{animation:none}}
 .bt-bubble .bt-md>*+*{margin-top:10px}
 .bt-bubble .bt-md>*+:is(h1,h2){margin-top:16px}
 .bt-bubble .bt-md>*+h3{margin-top:14px}
@@ -78245,7 +78245,6 @@ function UserMessageCell({ node, sessionId, useRoster, actions, renderMessageIma
     [text, fullSecrets, revealedSecrets]
   );
   const row = (0, import_react65.useRef)(null);
-  usePopIn(row);
   const [toolsOpen, setToolsOpen] = (0, import_react65.useState)(false);
   (0, import_react65.useEffect)(() => {
     if (!toolsOpen) return void 0;
@@ -79149,8 +79148,6 @@ function MaskedUserInline({ text, spans, revealed: controlledRevealed = null, on
 }
 function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, renderUserText, showTime = false }) {
   const fullText = row.text ?? "";
-  const rowRef = (0, import_react66.useRef)(null);
-  usePopIn(rowRef);
   const customRender = typeof renderUserText === "function" ? renderUserText : typeof actions?.renderUserText === "function" ? actions.renderUserText : null;
   const fullSecrets = (0, import_react66.useMemo)(() => detectSecrets(fullText), [fullText]);
   const { shown, folded, control, code, codeHead, shownMentionRefs } = useFold(fullText, {
@@ -79201,7 +79198,7 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
   const hasMeta = row.via !== void 0 || showTime && Number.isFinite(row.time);
   return (0, import_react66.createElement)(
     "div",
-    { ref: rowRef, className: "bt-urow", ...messageAnchor(row.sessionId ?? sessionId, row.turn, "prompt", sessionEventMessageId(row.seq)) },
+    { className: "bt-urow", ...messageAnchor(row.sessionId ?? sessionId, row.turn, "prompt", sessionEventMessageId(row.seq)) },
     attachments,
     showBubble ? (0, import_react66.createElement)(
       "div",

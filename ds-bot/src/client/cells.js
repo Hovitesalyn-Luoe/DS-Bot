@@ -897,8 +897,6 @@ function MaskedUserInline({ text, spans, revealed: controlledRevealed = null, on
 
 function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, renderUserText, showTime = false }) {
   const fullText = row.text ?? ''
-  const rowRef = useRef(null)
-  usePopIn(rowRef)
   const customRender = typeof renderUserText === 'function'
     ? renderUserText
     : (typeof actions?.renderUserText === 'function' ? actions.renderUserText : null)
@@ -956,7 +954,7 @@ function EarlierUser({ row, sessionId, roster, actions, renderUserAttachments, r
     : ''
   const showBubble = Boolean(body || code !== undefined || (!hasRich && (row.images || fileNames)))
   const hasMeta = row.via !== undefined || (showTime && Number.isFinite(row.time))
-  return h('div', { ref: rowRef, className: 'bt-urow', ...messageAnchor(row.sessionId ?? sessionId, row.turn, 'prompt', sessionEventMessageId(row.seq)) },
+  return h('div', { className: 'bt-urow', ...messageAnchor(row.sessionId ?? sessionId, row.turn, 'prompt', sessionEventMessageId(row.seq)) },
     attachments,
     showBubble ? h('div', { className: 'bt-ububble', 'data-folded': folded || undefined, 'data-text-interaction-source': body || code !== undefined ? '' : undefined },
       control ? h('div', { className: 'bt-fold-body' }, area) : area,
