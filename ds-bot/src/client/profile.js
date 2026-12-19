@@ -7,6 +7,7 @@ try {
 } catch { /* storage unavailable */ }
 
 export const profileEnabled = enabled
+try { if (enabled) console.info('[ds-bot:profile] armed (v2)') } catch {}
 
 const stats = new Map()
 const recent = []
