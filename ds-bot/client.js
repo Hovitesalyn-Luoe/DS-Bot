@@ -45279,6 +45279,20 @@ body[data-bt-effects=off] :is(.bt-typing-bg,.bt-typing-bg-ico,.bt-typing-bg:hove
 body[data-bt-effects=off] .bt-typing-bg:active:not(:disabled){scale:none!important}
 body[data-bt-effects=off] .bt-typing-task:active:not(:disabled){scale:none!important}
 body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collapse"],.bt-to-bottom,.bt-news,.bt-typing,.bt-typing-text,.bt-typing-label){animation:none!important}
+/* DSH's tail-of-turn changed-files card, dressed in DS Bot's own bubble so it reads as part of
+   the Bot's message instead of a separate system card. */
+[data-changed-files]{position:relative;background:var(--bt-bubble)!important;color:var(--bt-ink)!important;border:0!important;border-radius:12px!important;margin:6px 0 0 40px!important;max-width:min(560px,calc(100% - 40px))!important;box-sizing:border-box;overflow:visible!important}
+[data-changed-files]::before{content:"妹";position:absolute;left:-40px;top:0;display:grid;place-items:center;width:30px;height:30px;border-radius:999px;background:var(--bt-accent);color:#fff;font-size:13px;font-weight:600;line-height:1}
+[data-changed-files] button{color:inherit!important;font-family:inherit!important}
+[data-changed-files] [class$="_header"]{height:auto!important;padding:8px 12px!important;gap:8px!important;background:transparent!important}
+[data-changed-files] [class$="_tile"]{width:32px!important;height:32px!important;border:0!important;border-radius:9px!important;background:var(--bt-hover)!important}
+[data-changed-files] [class$="_title"]{color:var(--bt-ink)!important}
+[data-changed-files] [class$="_stat"]{color:var(--bt-ink-3)!important}
+[data-changed-files] [class$="_list"]{border-top:1px solid var(--bt-line)!important}
+[data-changed-files] [class$="_row"]{padding:7px 14px!important;color:var(--bt-ink-2)!important}
+[data-changed-files] [class$="_toggle"]{padding:8px 14px!important;color:var(--bt-ink-3)!important}
+[data-changed-files] [class$="_added"]{color:var(--bt-green)!important}
+[data-changed-files] [class$="_deleted"]{color:var(--bt-danger)!important}
 `;
 var ROOT_SELECTOR = /^(?:html\s+)?(?:body|:root)(?:\[[^\]]*\])*$/;
 var ownSelector = (selector) => selector.includes(".bt-") && !/\[class[*^$]?=/.test(selector);
