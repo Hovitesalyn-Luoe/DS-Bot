@@ -1,4 +1,5 @@
-import { createElement as h, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createElement as h, Fragment, Profiler, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { profileEnabled, profileRender } from './profile.js'
 import { createPortal } from 'react-dom'
 import { MarkdownText, writeClipboard } from './dsh-primitives.js'
 import { inkText } from './inks.js'
@@ -172,15 +173,18 @@ export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, s
     cleaned.map(({ text, sourceIndex, first, last, joinTop, joinBottom }, index) => {
       // The edited-files card is one more bubble in this same stack: it keeps the
       // message's avatar, width and the time below the last bubble.
-      return h(Bubble, {
-        key: index, text, index, first, last, joinTop, joinBottom, roster, selfId, actions, sessionId, imageSessionId: anchorSessionId ?? sessionId, msgKey, legacyMsgKeys, mentions, fold, textInteractionSource, lang,
+      const bubbleProps = {
+        text, index, first, last, joinTop, joinBottom, roster, selfId, actions, sessionId, imageSessionId: anchorSessionId ?? sessionId, msgKey, legacyMsgKeys, mentions, fold, textInteractionSource, lang,
         mentionTime: mentionTimesByText === undefined ? mentionTime : mentionTimesByText[sourceIndex],
         mentionRefs: mentionRefsByText?.[sourceIndex] ?? undefined,
         picked: msgKey ? reactions?.[index] ?? EMPTY_PICKED : EMPTY_PICKED,
         live: streaming && last,
         lead: lead && last ? lead : null,
         whole: last ? whole : undefined,
-      })
+      }
+      return profileEnabled
+        ? h(Profiler, { key: index, id: 'ds-bot:bubble', onRender: profileRender }, h(Bubble, bubbleProps))
+        : h(Bubble, { key: index, ...bubbleProps })
     }),
     changes ? h(ChangedFilesBubble, { key: 'edited-files', sessionId: changes.sessionId, seq: changes.seq, turn: changes.turn, actions }) : null,
     Number.isFinite(time) ? h('div', { className: 'bt-utime', title: clockLabel(time) }, messageClock(time)) : null)
@@ -321,8 +325,9 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
       : { ...target, sessionId: target?.sessionId ?? sessionId })
     : undefined), [actions, sessionId])
   const mediaSessionId = imageSessionId ?? sessionId
-  const body = useMemo(
-    () => (!near || linked === '' ? null : h(MarkdownText, {
+  const body = useMemo(() => {
+    if (!near || linked === '') return null
+    const markdown = h(MarkdownText, {
       text: linked,
       streaming: live,
       labels,
@@ -333,7 +338,9 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
       ...(openFile ? { onOpenFile: openFile } : {}),
       ...(revealFolder ? { onRevealFolder: revealFolder } : {}),
       ...(openPreviewUrl ? { onOpenPreview: openPreviewUrl } : {}),
-    })),
+    })
+    return profileEnabled ? h(Profiler, { id: 'ds-bot:markdown', onRender: profileRender }, markdown) : markdown
+  },
     [near, linked, live, labels, mentions, mediaSessionId, selfId, openFile, revealFolder, openPreviewUrl],
   )
   const row = useRef(null)

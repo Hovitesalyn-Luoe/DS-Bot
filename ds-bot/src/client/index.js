@@ -44,6 +44,7 @@ import { MarkdownText } from './dsh-primitives.js'
 import { DeepViewFence, DeepViewHtmlFence, DEEP_VIEW_FENCE_LANGUAGES, DEEP_VIEW_HTML_FENCE_LANGUAGES, english, uiEn, uiZh, setWorkspaceImageReader, getWorkspaceImageReader } from '../deep-view/react.js'
 import { CHANGES_CSS } from './changes-card.js'
 import { CHANGED_FILES_CSS } from './changed-files.js'
+import { startSwitchProfile } from './profile.js'
 import { HANDOFF_CSS } from './handoff-card.js'
 import { COMPUTER_CSS } from './computer.js'
 import { PluginTail } from './plugin-tail.js'
@@ -736,6 +737,7 @@ export function apply(ctx) {
       },
       isAgentSession: id => isAgentSessionId(id),
       openTeamSession: ({ id, target, fromInbox, message }) => {
+        startSwitchProfile('team')
         ui.set(state => (state.newChat || state.exchange || state.menu || state.palette || state.groupSearch || state.groupActivity || state.inbox || state.inboxTarget
           ? { ...state, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, groupActivity: null, inbox: false, inboxTarget: fromInbox ? target : null }
           : state))
@@ -761,6 +763,7 @@ export function apply(ctx) {
       // The conversation replacements withdraw for a plain Session; set the surface
       // before the navigation so the Bot skin never flashes.
       openAgentSession: (sessionId) => {
+        startSwitchProfile('agent')
         nav.bumpNavSeq()
         cancelMessageJump?.()
         cancelMessageJump = null
