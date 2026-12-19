@@ -593,6 +593,11 @@ export function useTranscriptView(headRef, sessionId) {
     let lastTop = 0
     let lastRepin = 0
     let wantPin = Boolean(sessionId && bottomOnLeave.has(sessionId))
+    // True once the reader scrolled up away from the bottom in this session (or may be
+    // resuming an old reading position); cleared whenever DSH reports following or the
+    // reader is back in the near-bottom band. Guards the growth re-pin: never pull a
+    // reader who chose to read above.
+    let awayFromBottom = !wantPin
     const unpinned = pinWatch()
     const inComposer = (record) => {
       const target = record.target
@@ -612,6 +617,7 @@ export function useTranscriptView(headRef, sessionId) {
         ro?.disconnect()
         watched = scroller
         lastTop = scroller?.scrollTop ?? 0
+        awayFromBottom = !wantPin
         if (scroller) {
           observer.observe(scroller, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-bt-following-tail'] })
           ro?.observe(scroller)
@@ -677,17 +683,22 @@ export function useTranscriptView(headRef, sessionId) {
       // caught up yet: DSH only renders that button while it is not following.
       const following = attr === 'true' ? 'true' : attr === 'false' ? 'false' : (back !== null ? 'false' : 'true')
       const now = Date.now()
-      const ok = shouldRepin({ gap, movedDown, following, now, lastRepin, atRest })
-      if (debugRepin) console.log('[ds-bot:repin]', { top, prev: lastTop, floor, gap, attr, following, button: back !== null, movedDown, atRest, ok })
+      if (following === 'true') awayFromBottom = false
+      const ok = shouldRepin({ gap, movedDown, following, now, lastRepin, atRest, wasFollowing: !awayFromBottom })
+      if (debugRepin) console.log('[ds-bot:repin]', { top, prev: lastTop, floor, gap, attr, following, button: back !== null, movedDown, atRest, wasFollowing: !awayFromBottom, ok })
       if (!ok || back === null) return
       lastRepin = now
+      awayFromBottom = false
       back.click()
     }
     const onScroll = (event) => {
       if (watched?.isConnected && event.target !== watched) return
       if (event.target === watched && watched) {
-        repinIfNearBottom(watched, watched.scrollTop > lastTop + 0.5)
-        lastTop = watched.scrollTop
+        const top = watched.scrollTop
+        if (top < lastTop - 0.5) awayFromBottom = true
+        else if (top > lastTop + 0.5 && watched.getAttribute?.('data-bt-following-tail') === 'true') awayFromBottom = false
+        repinIfNearBottom(watched, top > lastTop + 0.5)
+        lastTop = top
       }
       schedule()
     }

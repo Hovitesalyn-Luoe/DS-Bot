@@ -22,10 +22,14 @@ export const AT_FLOOR_PX = 1
 // near-bottom band then is at the bottom too (DSH's own nearBottom threshold is the
 // same band), even though no scroll event moves them; a reader who scrolls up into the
 // band is handled by the scroll path, which still requires downward motion.
-export function shouldRepin({ gap, movedDown, following, now, lastRepin, atRest = false }) {
+// `wasFollowing`: the reader had not scrolled away from the bottom (still following, or
+// never left the bottom since the session opened). Then content growing while DSH
+// reports it stopped following is DSH losing the tail mid-growth, whatever the gap: the
+// reader never asked to leave, so the tail is brought back.
+export function shouldRepin({ gap, movedDown, following, now, lastRepin, atRest = false, wasFollowing = false }) {
   if (following !== 'false') return false
-  if (!Number.isFinite(gap)) return false
-  if (gap > NEAR_BOTTOM_PX || gap < -0.5) return false
+  if (!Number.isFinite(gap) || gap < -0.5) return false
+  if (gap > NEAR_BOTTOM_PX && !(atRest && wasFollowing)) return false
   if (!atRest && !movedDown && gap > AT_FLOOR_PX) return false
   return now - lastRepin >= REPIN_GAP_MS
 }

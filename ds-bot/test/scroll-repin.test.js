@@ -47,3 +47,13 @@ test('a session is remembered as left at the bottom when following or within the
   assert.equal(leftAtBottom({ gap: NEAR_BOTTOM_PX + 1, following: 'false' }), false)
   assert.equal(leftAtBottom({ gap: NaN, following: 'false' }), false)
 })
+
+test('re-pins across a large gap when the reader never left the bottom', () => {
+  // DSH dropped following mid-growth: the reader never scrolled, so the tail comes back.
+  assert.equal(shouldRepin({ ...base, gap: 400, movedDown: false, atRest: true, wasFollowing: true }), true)
+  // Scrolled up and reading: the band is the only place auto re-pinning is allowed.
+  assert.equal(shouldRepin({ ...base, gap: 400, movedDown: false, atRest: true, wasFollowing: false }), false)
+  // Scroll events still need downward motion regardless of history.
+  assert.equal(shouldRepin({ ...base, gap: 400, movedDown: false, atRest: false, wasFollowing: true }), false)
+  assert.equal(shouldRepin({ ...base, gap: 20, movedDown: true, atRest: false, wasFollowing: false }), true)
+})
