@@ -10,6 +10,7 @@ import { ActivityIndicator } from './activity-row.js'
 import { clockLabel, EarlierParts, newDividerIn, openingTurn, unseenSince } from './cells.js'
 import { syncHostAncestors } from './chat-room.js'
 import { GoalIsland, goalView } from './goal.js'
+import { shouldRepin } from './scroll-repin.js'
 import { LearningIslandPod, usePendingLearning } from './learning-card.js'
 import { ApprovalIslandPod, MemberWorkIslandPod, memberWorkCount, roomApprovals } from './member-status.js'
 import { hasActiveTodos, TodoIslandPod } from './todo-island.js'
@@ -582,6 +583,8 @@ export function useTranscriptView(headRef) {
   useEffect(() => {
     let frame = 0
     let watched = null
+    let lastTop = 0
+    let lastRepin = 0
     const unpinned = pinWatch()
     const inComposer = (record) => {
       const target = record.target
@@ -600,6 +603,7 @@ export function useTranscriptView(headRef) {
         observer.disconnect()
         ro?.disconnect()
         watched = scroller
+        lastTop = scroller?.scrollTop ?? 0
         if (scroller) {
           observer.observe(scroller, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-bt-following-tail'] })
           ro?.observe(scroller)
@@ -626,8 +630,25 @@ export function useTranscriptView(headRef) {
       setView(prev => (prev && Object.keys(next).every(key => prev[key] === next[key]) ? prev : next))
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
+    // A reader who scrolls back to the bottom while DSH is not following gets
+    // following resumed through DSH's own back-to-bottom button (see scroll-repin.js).
+    const repinIfNearBottom = (scroller) => {
+      const top = scroller.scrollTop
+      const floor = Math.max(0, (scroller.scrollHeight ?? 0) - (scroller.clientHeight ?? 0))
+      const now = Date.now()
+      if (!shouldRepin({ top, previousTop: lastTop, floor, following: scroller.getAttribute?.('data-bt-following-tail'), now, lastRepin })) return
+      const scope = scroller.closest?.('[data-bt-center]') ?? scroller.parentElement ?? document
+      const back = scope.querySelector?.('[data-bt-to-bottom]')
+      if (!back) return
+      lastRepin = now
+      back.click()
+    }
     const onScroll = (event) => {
       if (watched?.isConnected && event.target !== watched) return
+      if (event.target === watched && watched) {
+        repinIfNearBottom(watched)
+        lastTop = watched.scrollTop
+      }
       schedule()
     }
     document.addEventListener('scroll', onScroll, true)
