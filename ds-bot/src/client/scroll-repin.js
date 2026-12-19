@@ -18,10 +18,14 @@ export const AT_FLOOR_PX = 1
 // null with DSH's back-to-bottom button present means the mirror has not caught up yet
 // and DSH is unpinned all the same.
 // `gap` is `floor - top`; `movedDown` says this scroll moved toward the bottom.
-export function shouldRepin({ gap, movedDown, following, now, lastRepin }) {
+// `atRest` is the measurement pass after content arrived: a reader sitting in the
+// near-bottom band then is at the bottom too (DSH's own nearBottom threshold is the
+// same band), even though no scroll event moves them; a reader who scrolls up into the
+// band is handled by the scroll path, which still requires downward motion.
+export function shouldRepin({ gap, movedDown, following, now, lastRepin, atRest = false }) {
   if (following !== 'false') return false
   if (!Number.isFinite(gap)) return false
   if (gap > NEAR_BOTTOM_PX || gap < -0.5) return false
-  if (!movedDown && gap > AT_FLOOR_PX) return false
+  if (!atRest && !movedDown && gap > AT_FLOOR_PX) return false
   return now - lastRepin >= REPIN_GAP_MS
 }

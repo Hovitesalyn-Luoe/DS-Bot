@@ -629,10 +629,10 @@ export function useTranscriptView(headRef) {
         bottom: Math.round(viewBottom() - box.bottom + composerInset + 8),
       }
       setView(prev => (prev && Object.keys(next).every(key => prev[key] === next[key]) ? prev : next))
-      // Sitting exactly at the bottom while DSH reports it is not following (its scroll
-      // sample can miss while the floor grows): no further scroll event will arrive, so
-      // re-pin from here.
-      repinIfNearBottom(scroller, false)
+      // Sitting at the bottom (in the near-bottom band) while DSH reports it is not
+      // following, e.g. its scroll sample missed while the floor grew: new content
+      // arriving produces no scroll event, so re-pin from here.
+      repinIfNearBottom(scroller, false, true)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
     const debugRepin = (() => {
@@ -644,7 +644,7 @@ export function useTranscriptView(headRef) {
     }
     // A reader who scrolls back to the bottom while DSH is not following gets
     // following resumed through DSH's own back-to-bottom button (see scroll-repin.js).
-    function repinIfNearBottom(scroller, movedDown) {
+    function repinIfNearBottom(scroller, movedDown, atRest = false) {
       const top = scroller.scrollTop
       const floor = Math.max(0, (scroller.scrollHeight ?? 0) - (scroller.clientHeight ?? 0))
       const gap = floor - top
@@ -654,8 +654,8 @@ export function useTranscriptView(headRef) {
       // caught up yet: DSH only renders that button while it is not following.
       const following = attr === 'true' ? 'true' : attr === 'false' ? 'false' : (back !== null ? 'false' : 'true')
       const now = Date.now()
-      const ok = shouldRepin({ gap, movedDown, following, now, lastRepin })
-      if (debugRepin) console.log('[ds-bot:repin]', { top, prev: lastTop, floor, gap, attr, following, button: back !== null, movedDown, ok })
+      const ok = shouldRepin({ gap, movedDown, following, now, lastRepin, atRest })
+      if (debugRepin) console.log('[ds-bot:repin]', { top, prev: lastTop, floor, gap, attr, following, button: back !== null, movedDown, atRest, ok })
       if (!ok || back === null) return
       lastRepin = now
       back.click()

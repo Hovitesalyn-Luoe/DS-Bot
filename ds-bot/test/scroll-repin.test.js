@@ -20,6 +20,13 @@ test('re-pins at the exact floor even without a downward-motion proof', () => {
   assert.equal(shouldRepin({ ...base, gap: AT_FLOOR_PX + 0.5, movedDown: false }), false)
 })
 
+test('re-pins from the measurement pass when the reader sits in the near-bottom band', () => {
+  assert.equal(shouldRepin({ ...base, gap: 20, movedDown: false, atRest: true }), true)
+  assert.equal(shouldRepin({ ...base, gap: NEAR_BOTTOM_PX, movedDown: false, atRest: true }), true)
+  assert.equal(shouldRepin({ ...base, gap: NEAR_BOTTOM_PX + 1, movedDown: false, atRest: true }), false)
+  assert.equal(shouldRepin({ ...base, gap: 20, movedDown: false, atRest: true, following: 'true' }), false)
+})
+
 test('does nothing while DSH is still following or below the band', () => {
   assert.equal(shouldRepin({ ...base, following: 'true' }), false)
   assert.equal(shouldRepin({ ...base, following: null }), false)
