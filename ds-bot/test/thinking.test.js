@@ -155,6 +155,29 @@ test('the thinking endpoint omits ms when the time is unknown', async () => {
   assert.deepEqual(await post('thinking', { sessionId: 's', turn: 1 }), { ok: true, value: {} })
 })
 
+test('the thinking endpoint answers a batch of turns in one request', async () => {
+  const asked = []
+  const { post } = api({
+    selfOf: id => (id === 'bot-chat' ? 'bot-1' : undefined),
+    thinkingOf: async (sessionId, turn) => {
+      asked.push([sessionId, turn])
+      return turn === 2 ? undefined : turn * 1000
+    },
+  })
+  assert.deepEqual(
+    await post('thinking', { sessionId: 'bot-chat', turns: [1, 2, 3, 1, 'x'] }),
+    { ok: true, value: { turns: { 1: 1000, 3: 3000 } } },
+  )
+  assert.deepEqual(asked, [['bot-chat', 1], ['bot-chat', 2], ['bot-chat', 3]])
+  assert.deepEqual(
+    await post('thinking', { sessionId: 'elsewhere', turns: [1, 2] }),
+    { ok: true, value: { turns: {} } },
+  )
+  assert.deepEqual(asked.length, 3)
+  // The single-turn form is unchanged.
+  assert.deepEqual(await post('thinking', { sessionId: 'bot-chat', turn: 4 }), { ok: true, value: { ms: 4000 } })
+})
+
 test('concurrent thinkingOf calls coalesce into minimal backward reads', async () => {
   const events = [
     message(1, 1, [reasoningRun(1000, [500], ['a', 'b'])]), { type: 'turn/end', data: { turn: 1 } },

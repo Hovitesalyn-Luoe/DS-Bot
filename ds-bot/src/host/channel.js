@@ -1209,6 +1209,17 @@ export function install(rt) {
         // omitted when the stream carries no reasoning records.
         case 'thinking': {
           const sessionId = String(body.sessionId ?? '')
+          if (Array.isArray(body.turns)) {
+            if (rt.selfOf(sessionId) === undefined) return ok({ turns: {} })
+            const turns = [...new Set(body.turns.map(Number).filter(turn => Number.isInteger(turn) && turn >= 0))].slice(0, 256)
+            await rt.load()
+            const values = await Promise.all(turns.map(turn => rt.thinkingOf(sessionId, turn).catch(() => undefined)))
+            const byTurn = {}
+            turns.forEach((turn, index) => {
+              if (values[index] !== undefined) byTurn[turn] = values[index]
+            })
+            return ok({ turns: byTurn })
+          }
           const turn = Number(body.turn)
           if (!Number.isFinite(turn) || rt.selfOf(sessionId) === undefined) return ok(null)
           await rt.load()

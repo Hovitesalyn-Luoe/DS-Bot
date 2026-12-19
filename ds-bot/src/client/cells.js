@@ -47,6 +47,7 @@ import { safeRenderCard, wrapCellBoundary } from './error-boundary.js'
 import { DeepViewRow } from './ui/deep-view.js'
 import { splitReplyBlocks, useSplitMessages } from './message-split.js'
 import { ChangedFilesBubble } from './changed-files.js'
+import { createThinkingBatcher } from './thinking-batch.js'
 
 export { clockLabel }
 
@@ -435,6 +436,7 @@ function MessageTools({ text, name, sessionId, react, actions, open: tapped }) {
 // A Turn's settled thinking time, keyed per turn and refreshed as settled steps grow.
 const MAX_THINKING_TIMES = 500
 export const thinkingTimes = new Map()
+const fetchThinkingMs = createThinkingBatcher(payload => call('thinking', payload))
 function useThinkingMs({ sessionId, turn, settledSteps, skip }) {
   const key = `${sessionId}:${turn}`
   const initial = thinkingTimes.get(key)
@@ -443,14 +445,12 @@ function useThinkingMs({ sessionId, turn, settledSteps, skip }) {
     const cached = lruGet(thinkingTimes, key)
     if (skip) { setMs(cached?.steps === settledSteps ? cached.ms : undefined); return undefined }
     if (cached !== undefined && cached.steps === settledSteps) { setMs(cached.ms); return undefined }
-    const control = new AbortController()
-    call('thinking', { sessionId, turn }, control.signal)
-      .then((value) => {
-        lruSet(thinkingTimes, key, { steps: settledSteps, ms: value?.ms }, MAX_THINKING_TIMES)
-        setMs(value?.ms)
-      })
-      .catch(() => {})
-    return () => control.abort()
+    let current = true
+    void fetchThinkingMs(sessionId, turn).then((value) => {
+      lruSet(thinkingTimes, key, { steps: settledSteps, ms: value }, MAX_THINKING_TIMES)
+      if (current) setMs(value)
+    })
+    return () => { current = false }
   }, [key, settledSteps, skip])
   return ms
 }
