@@ -34,6 +34,7 @@ function dress(card, marks, bubbles, times) {
   const time = lastBefore(card, times)
   const label = time?.textContent?.trim()
   if (label) {
+    time.setAttribute('data-bt-time-hidden', '')
     const stamp = document.createElement('div')
     stamp.className = 'bt-changes-time'
     stamp.textContent = label

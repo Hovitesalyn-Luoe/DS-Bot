@@ -2042,7 +2042,8 @@ body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collap
 [data-changed-files]:not([data-bt-avatar])::before{content:"妹";position:absolute;left:calc(-1 * (var(--bt-changes-avatar-size) + var(--bt-changes-gap)));top:0;display:grid;place-items:center;width:var(--bt-changes-avatar-size);height:var(--bt-changes-avatar-size);border-radius:var(--bt-changes-avatar-radius);background:var(--bt-accent);color:#fff;font-size:13px;font-weight:600;line-height:1}
 [data-changed-files] .bt-changes-avatar{position:absolute;left:calc(-1 * (var(--bt-changes-avatar-size) + var(--bt-changes-gap)));top:0;display:flex;width:var(--bt-changes-avatar-size);height:var(--bt-changes-avatar-size);border-radius:var(--bt-changes-avatar-radius);overflow:hidden}
 [data-changed-files] .bt-changes-avatar>.bt-mark{width:100%!important;height:100%!important;flex:none}
-[data-changed-files] .bt-changes-time{position:absolute;left:0;top:100%;margin-top:4px;font-size:11px;line-height:14px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-changed-files] .bt-changes-time{position:absolute;left:0;top:100%;margin-top:var(--bt-utime-gap,8px);font-size:11px;line-height:14px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-bt-time-hidden]{display:none!important}
 [data-changed-files] button{color:inherit!important;font-family:inherit!important}
 [data-changed-files] [class$="_header"]{height:auto!important;padding:8px 12px!important;gap:8px!important;background:transparent!important}
 [data-changed-files] [class$="_tile"]{width:32px!important;height:32px!important;border:0!important;border-radius:9px!important;background:var(--bt-hover)!important}
