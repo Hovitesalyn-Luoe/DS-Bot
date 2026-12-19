@@ -1812,9 +1812,8 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-event-whole>span:first-child{margin-right:2px}
 /* One button cannot wrap like separate parts, so a long name is cut to fit the chat. */
 .bt-event-whole>.bt-event-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* Keep message tools outside paint containment; keep newest tail rows laid out at true height. */
-.bt-bubble,.bt-ububble{content-visibility:auto;contain-intrinsic-size:auto 160px}
-[data-bt-flow]>:nth-last-child(-n+12):not(.bt-earlier) :is(.bt-bubble,.bt-ububble){content-visibility:visible}
+/* Bubbles keep their true layout height even off screen: DSH follows and restores the chat
+   from the flow's real scroll height, and a contained height estimate makes it land short. */
 .bt-time-sep{display:flex;justify-content:center;align-items:center;height:28px;margin:14px 0 8px;font-size:12px;line-height:16px;color:var(--bt-ink-2);white-space:nowrap}
 .bt-activity{display:flex;align-items:center;gap:10px;margin:8px 0 4px 2px;font-size:14px;color:var(--bt-ink-2)}
 .bt-group-replies{display:contents}
