@@ -517,7 +517,7 @@ test('built plugin client.js registers zh synchronously and loads other locales 
   const assetDir = new URL('../assets/locales/', import.meta.url)
   let entry = null
   const stub = () => new Proxy(function () {}, {
-    get: (_, key) => (key === 'then' ? undefined : key === Symbol.toPrimitive ? () => '' : stub()),
+    get: (_, key) => (key === 'then' || key === '__esModule' ? undefined : key === Symbol.toPrimitive ? () => '' : stub()),
     apply: () => stub(),
     construct: () => stub(),
   })

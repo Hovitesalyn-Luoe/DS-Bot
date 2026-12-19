@@ -2036,24 +2036,9 @@ body[data-bt-effects=off] :is(.bt-typing-bg,.bt-typing-bg-ico,.bt-typing-bg:hove
 body[data-bt-effects=off] .bt-typing-bg:active:not(:disabled){scale:none!important}
 body[data-bt-effects=off] .bt-typing-task:active:not(:disabled){scale:none!important}
 body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collapse"],.bt-to-bottom,.bt-news,.bt-typing,.bt-typing-text,.bt-typing-label){animation:none!important}
-/* DSH's tail-of-turn changed-files card, dressed in DS Bot's own bubble so it reads as part of
-   the Bot's message instead of a separate system card. */
-[data-changed-files]{--bt-changes-avatar-size:30px;--bt-changes-gap:10px;--bt-changes-radius:12px;--bt-changes-avatar-radius:999px;position:relative;background:var(--bt-bubble)!important;color:var(--bt-ink)!important;border:0!important;border-radius:var(--bt-changes-radius)!important;margin:6px 0 22px calc(var(--bt-changes-avatar-size) + var(--bt-changes-gap))!important;max-width:min(560px,calc(100% - var(--bt-changes-avatar-size) - var(--bt-changes-gap)))!important;box-sizing:border-box;overflow:visible!important}
-[data-changed-files]:not([data-bt-avatar])::before{content:"妹";position:absolute;left:calc(-1 * (var(--bt-changes-avatar-size) + var(--bt-changes-gap)));top:0;display:grid;place-items:center;width:var(--bt-changes-avatar-size);height:var(--bt-changes-avatar-size);border-radius:var(--bt-changes-avatar-radius);background:var(--bt-accent);color:#fff;font-size:13px;font-weight:600;line-height:1}
-[data-changed-files] .bt-changes-avatar{position:absolute;left:calc(-1 * (var(--bt-changes-avatar-size) + var(--bt-changes-gap)));top:0;display:flex;width:var(--bt-changes-avatar-size);height:var(--bt-changes-avatar-size);border-radius:var(--bt-changes-avatar-radius);overflow:hidden}
-[data-changed-files] .bt-changes-avatar>.bt-mark{width:100%!important;height:100%!important;flex:none}
-[data-changed-files] .bt-changes-time{position:absolute;left:0;top:100%;margin-top:var(--bt-utime-gap,8px);font-size:11px;line-height:14px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-[data-bt-time-hidden]{display:none!important}
-[data-changed-files] button{color:inherit!important;font-family:inherit!important}
-[data-changed-files] [class$="_header"]{height:auto!important;padding:8px 12px!important;gap:8px!important;background:transparent!important}
-[data-changed-files] [class$="_tile"]{width:32px!important;height:32px!important;border:0!important;border-radius:9px!important;background:var(--bt-hover)!important}
-[data-changed-files] [class$="_title"]{color:var(--bt-ink)!important}
-[data-changed-files] [class$="_stat"]{color:var(--bt-ink-3)!important}
-[data-changed-files] [class$="_list"]{border-top:1px solid var(--bt-line)!important}
-[data-changed-files] [class$="_row"]{padding:7px 14px!important;color:var(--bt-ink-2)!important}
-[data-changed-files] [class$="_toggle"]{padding:8px 14px!important;color:var(--bt-ink-3)!important}
-[data-changed-files] [class$="_added"]{color:var(--bt-green)!important}
-[data-changed-files] [class$="_deleted"]{color:var(--bt-danger)!important}
+/* The edited-files card is drawn inside the Bot's message stack (changed-files.js);
+   the host's own tail card stays out of the Bot surface. */
+[data-changed-files]{display:none!important}
 `
 
 // -------------------------------------------------------------------------

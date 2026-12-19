@@ -43,6 +43,7 @@ import { AnsweredReply, WIDGET_CSS } from './widget-cell.js'
 import { MarkdownText } from './dsh-primitives.js'
 import { DeepViewFence, DeepViewHtmlFence, DEEP_VIEW_FENCE_LANGUAGES, DEEP_VIEW_HTML_FENCE_LANGUAGES, english, uiEn, uiZh, setWorkspaceImageReader, getWorkspaceImageReader } from '../deep-view/react.js'
 import { CHANGES_CSS } from './changes-card.js'
+import { CHANGED_FILES_CSS } from './changed-files.js'
 import { HANDOFF_CSS } from './handoff-card.js'
 import { COMPUTER_CSS } from './computer.js'
 import { PluginTail } from './plugin-tail.js'
@@ -101,7 +102,6 @@ import { GROUP_ACTIVITY_CSS } from './group-activity.js'
 import { IM_CSS } from './im-page.js'
 import { GOAL_CSS } from './goal.js'
 import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
-import { installChangedFilesAvatar } from './changes-avatar.js'
 import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
 import { SessionQueueDock, QUEUE_CSS } from './queue-dock.js'
 import { PASTE_CSS } from './paste-card.js'
@@ -125,7 +125,6 @@ const SuppressTakeover = () => h('span', { 'data-bt-suppress-takeover': '', hidd
 
 export function apply(ctx) {
   ctx.effect(() => installTitle(document), 'ds-bot: window title')
-  ctx.effect(() => installChangedFilesAvatar(), 'ds-bot: changed-files avatar')
   // Install synchronously when `locale` is already active so cold-start `state` pulls
   // and desktop tray labels use the user's language on the first tick, while the child
   // `ctx.inject(['locale'], ...)` fiber handles late arrival and reloads.
@@ -540,7 +539,9 @@ export function apply(ctx) {
   // open the review instead of doing nothing.
   let openReview
   ctx.inject(['sidebarRight'], (scope) => {
-    openReview = changes => scope.sidebarRight.openResource(`dsh-resource://changes-review/session/${encodeURIComponent(changes.sessionId)}/${changes.seq}/${changes.turn}`)
+    openReview = (changes, index) => scope.sidebarRight.openResource(
+      `dsh-resource://changes-review/session/${encodeURIComponent(changes.sessionId)}/${changes.seq}/${changes.turn}`,
+      Number.isInteger(index) ? { params: { index } } : undefined)
     scope.effect(() => () => { openReview = undefined }, 'ds-bot: change review opener')
   })
   // Navigation and review polling are singletons for this plugin instance: a newer click
@@ -574,7 +575,7 @@ export function apply(ctx) {
     const timer = setInterval(() => {
       if (mainView() === changes.sessionId) {
         try {
-          openReview(changes)
+          openReview(changes, changes.initialFileIndex)
           finish(timer)
           return
         } catch { /* the Session's column is still mounting */ }
@@ -1226,6 +1227,7 @@ export function apply(ctx) {
     [USER_MESSAGE_CSS, 'user-messages'],
     [WIDGET_CSS, 'widgets'],
     [CHANGES_CSS, 'changes'],
+    [CHANGED_FILES_CSS, 'changed-files'],
     [HANDOFF_CSS, 'handoff'],
     [SIDE_CSS, 'side'],
     [BROWSER_CSS, 'browser'],

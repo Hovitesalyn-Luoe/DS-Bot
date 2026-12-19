@@ -46,6 +46,7 @@ import { lruGet, lruSet, memo, useRosterPick } from './memo.js'
 import { safeRenderCard, wrapCellBoundary } from './error-boundary.js'
 import { DeepViewRow } from './ui/deep-view.js'
 import { splitReplyBlocks, useSplitMessages } from './message-split.js'
+import { ChangedFilesBubble } from './changed-files.js'
 
 export { clockLabel }
 
@@ -89,7 +90,11 @@ const sameMentionBots = (a, b) => {
   return true
 }
 
+const sameChanges = (a, b) => a === b || (Boolean(a) && Boolean(b)
+  && a.sessionId === b.sessionId && a.seq === b.seq && a.turn === b.turn)
+
 const sameBubbles = (a, b) => sameStringList(a.texts, b.texts)
+  && sameChanges(a.changes, b.changes)
   && a.selfId === b.selfId
   && a.actions === b.actions
   && a.streaming === b.streaming
@@ -119,7 +124,7 @@ const sameBubbles = (a, b) => sameStringList(a.texts, b.texts)
 // `fold`: past what a bubble folds (fold.js); `whole`: the last text is only the start
 // of its message (see useFold). `time` marks the bubbles' message below them; a caller
 // whose own head already shows one (the flat speaker line, the group name row) leaves it unset.
-export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, streaming, sessionId, anchorSessionId, anchor = true, turn, messageId, msgKey, legacyMsgKeys, useUi, lead, leadAvatar = false, mentions, lang, fold = FOLD_AT, whole, time, mentionTime = time, mentionTimesByText, mentionRefsByText, textInteractionSource }) {
+export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, streaming, sessionId, anchorSessionId, anchor = true, turn, messageId, msgKey, legacyMsgKeys, useUi, lead, leadAvatar = false, mentions, lang, fold = FOLD_AT, whole, time, mentionTime = time, mentionTimesByText, mentionRefsByText, textInteractionSource, changes }) {
   const onClick = (event) => {
     const target = mentionTarget(event)
     if (target === null) return
@@ -161,6 +166,8 @@ export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, s
   return h('div', { className: 'bt-astack', 'data-lead': lead ? '' : undefined, 'data-own-lead': ownLead ? '' : undefined, style: ownLead ? { paddingLeft: `${leadSize + leadGap}px` } : undefined, ...(anchor ? messageAnchor(anchorSessionId ?? sessionId, turn, 'response', messageId) : undefined), onClickCapture: onClick },
     ownLead ? h('span', { className: 'bt-own-lead' }, ownLead) : null,
     cleaned.map(({ text, sourceIndex, first, last, joinTop, joinBottom }, index) => {
+      // The edited-files card is one more bubble in this same stack: it keeps the
+      // message's avatar, width and the time below the last bubble.
       return h(Bubble, {
         key: index, text, index, first, last, joinTop, joinBottom, roster, selfId, actions, sessionId, imageSessionId: anchorSessionId ?? sessionId, msgKey, legacyMsgKeys, mentions, fold, textInteractionSource, lang,
         mentionTime: mentionTimesByText === undefined ? mentionTime : mentionTimesByText[sourceIndex],
@@ -171,6 +178,7 @@ export const Bubbles = memo(function Bubbles({ texts, roster, selfId, actions, s
         whole: last ? whole : undefined,
       })
     }),
+    changes ? h(ChangedFilesBubble, { key: 'edited-files', sessionId: changes.sessionId, seq: changes.seq, turn: changes.turn, actions }) : null,
     Number.isFinite(time) ? h('div', { className: 'bt-utime', title: clockLabel(time) }, messageClock(time)) : null)
 }, sameBubbles, 'Bubbles')
 
@@ -551,6 +559,7 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
   const data = node.data
   const steps = useTurnSteps(String(data.turn))
   const contexts = useTurnContext(String(data.turn))
+  const deliverables = useTurnData?.('deliverables')
   const mentions = useFileMentions({ node, openFile, fileMentions, useTurnData })
   const hidden = Boolean(roster.roomsById[sessionId]) || isHiddenTurn(roster, sessionId, data.turn)
   const texts = groupPart === 'reasoning' ? [] : data.blocks
@@ -561,6 +570,14 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
   const mentionRefs = useSessionMentions(sessionId, !running && !hidden && texts.some(text => text.includes('@')) ? data.finalNode?.seq ?? data.seq : undefined)?.assistant
   const textInteractionSource = data.status === 'settled' && data.finalNode?.messageId !== undefined
   const members = steps.length ? steps : [data]
+  // The edited-files card joins the message stack of the turn's last text step.
+  const closingTextStep = members.findLast((step) => (step.blocks ?? [])
+    .some(block => block.kind === 'text' && typeof block.text === 'string' && block.text.trim() !== ''))?.step
+  const changesSeq = deliverables?.changes?.seq
+  const changes = !hidden && data.status === 'settled' && texts.length > 0
+    && Number.isInteger(changesSeq) && closingTextStep === data.step
+    ? { sessionId, seq: changesSeq, turn: data.turn }
+    : undefined
   const shown = thinkingShown(roster.prefs)
   const reasoning = groupPart === 'response' || !shown ? '' : turnReasoning(steps, data)
   const activity = groupPart === 'response' || !shown ? [] : turnActivity(steps, data)
@@ -649,6 +666,7 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
         mentionTime: data.time,
         mentionRefsByText: mentionRefs,
         textInteractionSource,
+        changes,
       })
     })() : null)
 }
