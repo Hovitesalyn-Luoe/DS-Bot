@@ -193,7 +193,9 @@ body:not([data-bt-layout=flat]) .bt-urow>.bt-utime{margin-top:calc(var(--bt-utim
 .bt-msg[data-bt-pop],.bt-umsg[data-bt-pop]{animation:bt-msg-pop .18s cubic-bezier(.22,1,.36,1) both}
 .bt-msg[data-bt-pop]{transform-origin:0 100%}
 .bt-umsg[data-bt-pop]{transform-origin:100% 100%}
-@media (prefers-reduced-motion:reduce){.bt-msg[data-bt-pop],.bt-umsg[data-bt-pop]{animation:none}}
+@keyframes bt-msg-settle{0%{transform:scale(.985)}60%{transform:scale(1.012)}100%{transform:none}}
+.bt-msg[data-bt-settle]{animation:bt-msg-settle .2s cubic-bezier(.22,1,.36,1) both;transform-origin:0 100%}
+@media (prefers-reduced-motion:reduce){.bt-msg[data-bt-pop],.bt-umsg[data-bt-pop],.bt-msg[data-bt-settle]{animation:none}}
 .bt-bubble .bt-md>*+*{margin-top:10px}
 .bt-bubble .bt-md>*+:is(h1,h2){margin-top:16px}
 .bt-bubble .bt-md>*+h3{margin-top:14px}

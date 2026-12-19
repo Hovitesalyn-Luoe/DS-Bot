@@ -31,7 +31,7 @@ import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from './fold.js'
 import { useSessionMentions } from './session-mentions.js'
 import { ReplyGuide } from './reading.js'
 import { consumeEarlierPages, peekEarlierPage, peekEarlierPages, primeEarlierPage, primeEarlierPages } from './earlier-cache.js'
-import { noHover, useViewport, viewBottom } from './motion.js'
+import { noHover, reducedMotion, useViewport, viewBottom } from './motion.js'
 import { usePopIn } from './message-pop.js'
 import { HoverTip, createHoverGroup } from './ui/hover.js'
 import { measureScrollFade } from './ui/scroll-fade.js'
@@ -273,6 +273,13 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
   )
   const row = useRef(null)
   usePopIn(row)
+  // The streaming bubble starts growing before its text is there; the mount pop is spent on an
+  // empty bubble. A short settle when the stream ends gives the finished bubble its arrival.
+  const wasLive = useRef(live)
+  useEffect(() => {
+    if (wasLive.current && !live && row.current && !reducedMotion()) row.current.setAttribute('data-bt-settle', '')
+    wasLive.current = live
+  }, [live])
   // Touch has no hover: a tap on the bubble opens its tools, a tap elsewhere
   // closes them. Interactive targets keep their own meaning.
   const [toolsOpen, setToolsOpen] = useState(false)
