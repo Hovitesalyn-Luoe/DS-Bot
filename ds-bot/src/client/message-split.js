@@ -3,6 +3,7 @@
 // are, because cutting there would break the Markdown structure.
 import { useSyncExternalStore } from 'react'
 import { STORAGE } from './storage.js'
+import { createTextCache } from '../shared/lru.js'
 
 const listeners = new Set()
 let watchingStorage = false
@@ -82,7 +83,7 @@ export function splitReplyBlocks(texts, enabled) {
   for (let sourceIndex = 0; sourceIndex < texts.length; sourceIndex += 1) {
     const text = texts[sourceIndex]
     if (typeof text !== 'string' || text.trim() === '') continue
-    blocks.push({ sourceIndex, parts: enabled ? splitMessageText(text) : [text] })
+    blocks.push({ sourceIndex, parts: enabled ? splitCached(text) : [text] })
   }
   const entries = []
   for (let b = 0; b < blocks.length; b += 1) {
@@ -106,7 +107,7 @@ export function splitReplyBlocks(texts, enabled) {
  * @param {string} text
  * @returns {string[]}
  */
-export function splitMessageText(text) {
+function splitMessageTextRaw(text) {
   if (typeof text !== 'string' || text === '') return []
   const lines = text.split(/\r?\n/)
   const segments = []
@@ -170,4 +171,15 @@ export function splitMessageText(text) {
   }
   pushSegment(segments, current)
   return segments
+}
+
+// Splitting scans every line of every message again on each mount; cache the pure
+// result across mounts (bounded, read-only values).
+const splitCache = createTextCache(1_500_000, 600)
+function splitCached(text) {
+  if (typeof text !== 'string' || text === '') return []
+  return splitCache(text, () => splitMessageTextRaw(text))
+}
+export function splitMessageText(text) {
+  return splitCached(text).slice()
 }

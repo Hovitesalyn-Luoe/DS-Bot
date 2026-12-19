@@ -3,6 +3,7 @@
 // normalizes CRLF line endings, and for Markdown replies strips Markdown syntax
 // markers in strict O(n) linear time so the displayed length matches what the user
 // actually reads and copies without risking quadratic stalls on long lines.
+import { createTextCache } from './lru.js'
 
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/
 const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
@@ -313,12 +314,18 @@ export function codePointCount(text) {
   return count
 }
 
-export function visibleCharCount(text, { markdown = false } = {}) {
-  if (typeof text !== 'string' || text === '') return 0
+const markdownCounts = createTextCache(1_500_000, 300)
+
+function markdownCharCount(text) {
   try {
-    const normalized = markdown ? plainMarkdownText(text) : text.replace(/\r\n?/g, '\n')
-    return codePointCount(normalized)
+    return codePointCount(plainMarkdownText(text))
   } catch {
     return codePointCount(text.replace(/\r\n?/g, '\n'))
   }
+}
+
+export function visibleCharCount(text, { markdown = false } = {}) {
+  if (typeof text !== 'string' || text === '') return 0
+  if (!markdown) return codePointCount(text.replace(/\r\n?/g, '\n'))
+  return text.length >= 256 ? markdownCounts(text, () => markdownCharCount(text)) : markdownCharCount(text)
 }

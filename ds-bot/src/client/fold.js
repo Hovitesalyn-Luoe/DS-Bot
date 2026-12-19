@@ -2,6 +2,7 @@ import { createElement as h, useMemo, useState } from 'react'
 import { t } from './i18n.js'
 import { sliceMentionRefs } from '../shared/mentions.js'
 import { visibleCharCount } from '../shared/text-count.js'
+import { createTextCache } from '../shared/lru.js'
 
 // A message past FOLD_AT shows folded: its first lines, then "Show all". A Bot's reply in
 // its own chat is what the user reads, so it folds only past FOLD_HUGE, where rendering
@@ -95,7 +96,7 @@ function blockCode(body, fenceLine, open) {
 
 // The preview `head` plus `code`, the whole block its cut fence opens (null when
 // the cut does not sit inside a fence).
-export function foldView(text, limit = FOLD_AT, markdown = true) {
+function foldViewRaw(text, limit, markdown) {
   if (text.length <= limit.chars && !moreLines(text, limit.lines)) return null
   // Blank lines first: the preview starts at the first visible character. An
   // all-blank message has nothing to preview, so it does not fold at all.
@@ -133,6 +134,15 @@ export function foldView(text, limit = FOLD_AT, markdown = true) {
     codeHead: lines.slice(opened.line + 1).join('\n'),
     code: blockCode(body, opened.line, opened.marker),
   }
+}
+
+// Folding rescans the whole text for every bubble that mounts; the result is pure,
+// so cache it across mounts and session switches, keyed by text and limit.
+const foldViews = createTextCache(2_000_000, 400)
+export function foldView(text, limit = FOLD_AT, markdown = true) {
+  if (typeof text !== 'string' || text.length < 256) return foldViewRaw(text, limit, markdown)
+  const key = `${limit.chars}:${limit.lines}:${markdown ? 1 : 0}\u0000${text}`
+  return foldViews(key, () => foldViewRaw(text, limit, markdown))
 }
 
 // The line a long message that went as a file starts with (the host's attachLong) is
