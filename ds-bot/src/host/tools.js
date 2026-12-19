@@ -769,8 +769,11 @@ export function install(rt) {
 
       const boundSessionId = targetChat
 
-      try {
-        await rt.recordPairExchange?.({
+      // Bookkeeping only: record the exchange in the background (as the deliver_to:'user'
+      // branch already does) so the target's wake does not wait for the pair ledger to
+      // hit disk. The append still runs before the dispatch await settles.
+      void Promise.resolve()
+        .then(() => rt.recordPairExchange?.({
           id: exchangeId,
           from: sender.id,
           to: target.id,
@@ -784,11 +787,8 @@ export function install(rt) {
           files: long.files,
           work: created.workId,
           delivered: typeof rt.markPairExchangeDelivered !== 'function',
-        })
-      } catch (error) {
-        rt.dropWork?.(created.workId)
-        throw markUnsent(error)
-      }
+        }))
+        .catch(error => rt.warn?.('ds-bot: recording pair exchange failed: %s', error?.message ?? error))
 
       let dispatchError
       try {
