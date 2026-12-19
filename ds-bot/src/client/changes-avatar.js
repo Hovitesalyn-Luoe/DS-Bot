@@ -18,6 +18,14 @@ function precedingBubble(card) {
   return found
 }
 
+function precedingTime(card) {
+  let found = null
+  for (const time of document.querySelectorAll('.bt-utime')) {
+    if (card.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_PRECEDING) found = time
+  }
+  return found
+}
+
 function dress(card) {
   if (card.hasAttribute('data-bt-avatar')) return
   const mark = precedingMark(card)
@@ -36,6 +44,14 @@ function dress(card) {
   holder.setAttribute('aria-hidden', 'true')
   holder.appendChild(mark.cloneNode(true))
   card.appendChild(holder)
+  const time = precedingTime(card)
+  const label = time?.textContent?.trim()
+  if (label) {
+    const stamp = document.createElement('div')
+    stamp.className = 'bt-changes-time'
+    stamp.textContent = label
+    card.appendChild(stamp)
+  }
   card.setAttribute('data-bt-avatar', '')
 }
 
