@@ -246,14 +246,67 @@ const sameBubble = (a, b) => a.text === b.text
 
 // `lang` is compared in `sameBubble` to invalidate memoization on language switches;
 // `mdLabels()` is already content-addressed per language so Bubble reads it directly.
+
+// Measured bubble boxes from an earlier mount. On a later visit an off-screen bubble
+// renders an empty .bt-bubble of the same size until it comes within 400px of the
+// viewport, so DSH's Markdown parser does not run for history the reader cannot see.
+const bubbleBoxes = new Map()
+const MAX_BUBBLE_BOXES = 4000
+const hashBubbleText = (text) => {
+  let hash = 5381
+  for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0
+  return hash
+}
+function bubbleBoxKey(text) {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || document.body == null) return null
+  const body = document.body
+  return `${window.innerWidth}|${body.dataset?.btLayout ?? ''}|${body.style?.getPropertyValue('--bt-msg-w') ?? ''}|${text.length}|${hashBubbleText(text)}`
+}
+// One IntersectionObserver per scroll container for all deferred bubbles: no layout
+// reads, one batched callback, and the observer goes away with its last bubble.
+const nearWatchers = new WeakMap()
+function watchBubbleNear(node, scroller, onNear) {
+  let entry = nearWatchers.get(scroller)
+  if (entry === undefined) {
+    const waiting = new Map()
+    const observer = new IntersectionObserver((records) => {
+      for (const record of records) {
+        if (!record.isIntersecting) continue
+        const fire = waiting.get(record.target)
+        if (fire === undefined) continue
+        waiting.delete(record.target)
+        observer.unobserve(record.target)
+        fire()
+      }
+      if (waiting.size === 0) { observer.disconnect(); nearWatchers.delete(scroller) }
+    }, { root: scroller, rootMargin: '400px 0px' })
+    entry = { observer, waiting }
+    nearWatchers.set(scroller, entry)
+  }
+  entry.waiting.set(node, onNear)
+  entry.observer.observe(node)
+  return () => {
+    entry.waiting.delete(node)
+    entry.observer.unobserve(node)
+    if (entry.waiting.size === 0) { entry.observer.disconnect(); nearWatchers.delete(scroller) }
+  }
+}
+
 const Bubble = memo(function Bubble({ text, index, first = true, last = true, joinTop = !first, joinBottom = !last, roster, selfId, actions, sessionId, imageSessionId, msgKey, legacyMsgKeys, mentions, fold, picked, live, lead, whole, mentionTime, mentionRefs, textInteractionSource }) {
   const { shown, folded, control, code, codeHead, shownMentionRefs } = useFold(text, { limit: fold, whole, live, mentionRefs })
+  const boxKey = !live ? bubbleBoxKey(shown) : null
+  const cachedBox = boxKey !== null ? bubbleBoxes.get(boxKey) : undefined
+  const cachedHeight = cachedBox?.height
+  const cachedWidth = cachedBox?.width
+  const canDefer = typeof IntersectionObserver === 'function'
+  const [near, setNear] = useState(() => cachedHeight === undefined || !canDefer)
+  const deferred = !live && cachedHeight !== undefined && !near
   const key = msgKey ? `${msgKey}:${index}` : undefined
   // `mdLabels()` is already content-addressed per language; reading it directly avoids
   // freezing labels at mount time for callers that do not pass `lang`, while `sameBubble`
   // still invalidates memoization when `lang` changes.
   const labels = mdLabels()
-  const linked = useMemo(() => normalizeFileLinks(linkMentions(shown, roster.bots, selfId, mentionTime, shownMentionRefs)), [shown, roster.bots, selfId, mentionTime, shownMentionRefs])
+  const linked = useMemo(() => (near ? normalizeFileLinks(linkMentions(shown, roster.bots, selfId, mentionTime, shownMentionRefs)) : ''), [near, shown, roster.bots, selfId, mentionTime, shownMentionRefs])
   const openFile = useMemo(() => (typeof actions?.openFile === 'function'
     ? target => actions.openFile(typeof target === 'string'
       ? { path: target, sessionId, ...(selfId ? { botId: selfId } : {}) }
@@ -269,7 +322,7 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
     : undefined), [actions, sessionId])
   const mediaSessionId = imageSessionId ?? sessionId
   const body = useMemo(
-    () => (linked === '' ? null : h(MarkdownText, {
+    () => (!near || linked === '' ? null : h(MarkdownText, {
       text: linked,
       streaming: live,
       labels,
@@ -281,9 +334,27 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
       ...(revealFolder ? { onRevealFolder: revealFolder } : {}),
       ...(openPreviewUrl ? { onOpenPreview: openPreviewUrl } : {}),
     })),
-    [linked, live, labels, mentions, mediaSessionId, selfId, openFile, revealFolder, openPreviewUrl],
+    [near, linked, live, labels, mentions, mediaSessionId, selfId, openFile, revealFolder, openPreviewUrl],
   )
   const row = useRef(null)
+  const bubble = useRef(null)
+  useEffect(() => {
+    if (near || live || cachedHeight === undefined || typeof IntersectionObserver !== 'function') return undefined
+    const node = row.current
+    const scroller = node?.closest?.('[data-bt-scroll]')
+    if (!node || !scroller) { setNear(true); return undefined }
+    return watchBubbleNear(node, scroller, () => setNear(true))
+  }, [near, live, cachedHeight])
+  useEffect(() => {
+    if (live || !near || boxKey === null) return undefined
+    const node = bubble.current
+    if (!node || typeof node.offsetHeight !== 'number') return undefined
+    const height = node.offsetHeight
+    if (!(height > 0)) return undefined
+    const width = node.offsetWidth
+    if (bubbleBoxes.size >= MAX_BUBBLE_BOXES) bubbleBoxes.delete(bubbleBoxes.keys().next().value)
+    bubbleBoxes.set(boxKey, { height, width })
+  }, [boxKey, live, near])
   usePopIn(row)
   // The streaming bubble starts growing before its text is there; the mount pop is spent on an
   // empty bubble. A short settle when the stream ends gives the finished bubble its arrival.
@@ -300,8 +371,7 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
     if (!noHover() || event.target instanceof Element && event.target.closest('a,button,input,textarea,select,pre,code,[role=button],[role=link]')) return
     setToolsOpen(value => !value)
   }
-  const bubble = useRef(null)
-  const area = foldArea(body, code, codeHead, actions)
+  const area = deferred ? null : foldArea(body, code, codeHead, actions)
   return h('div', {
     ref: row,
     className: 'bt-msg',
@@ -313,10 +383,16 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
   },
     h('div', { className: 'bt-msg-line' },
       lead,
-      h('div', { ref: bubble, className: 'bt-bubble', 'data-folded': folded || undefined, 'data-text-interaction-source': textInteractionSource ? '' : undefined },
-        control ? h('div', { className: 'bt-fold-body' }, area) : area,
-        control),
-      !live && !folded && guideWorthy(shown) ? h(ReplyGuide, { box: bubble, active: true }) : null,
+      h('div', {
+        ref: bubble,
+        className: 'bt-bubble',
+        'data-folded': folded || undefined,
+        'data-text-interaction-source': textInteractionSource ? '' : undefined,
+        style: deferred ? { height: `${cachedHeight}px`, width: cachedWidth > 0 ? `${cachedWidth}px` : undefined, overflow: 'hidden' } : undefined,
+      },
+        deferred ? null : control ? h('div', { className: 'bt-fold-body' }, area) : area,
+        deferred ? null : control),
+      !live && !folded && near && guideWorthy(shown) ? h(ReplyGuide, { box: bubble, active: true }) : null,
       live ? null : h(MessageTools, { text: folded ? text : shown, name: roster.byId[selfId]?.name ?? t('Bot'), sessionId, react: key ? emoji => actions.toggleReaction(msgKey, index, emoji, legacyMsgKeys) : undefined, actions, open: toolsOpen })),
     picked.length ? h('div', { className: 'bt-reacts' }, picked.map(emoji => h('button', {
       key: emoji, type: 'button', className: 'bt-react', 'aria-label': t('Remove reaction {emoji}', { emoji }), onClick: () => actions.toggleReaction(msgKey, index, emoji, legacyMsgKeys),
