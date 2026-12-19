@@ -202,6 +202,7 @@ export function HoverTip({
   openDelay = HOVER_TIMING.LIGHT_OPEN_MS,
   disabled = false,
   className = '',
+  autoOpen = false,
   children,
 }) {
   const tipId = useId()
@@ -239,6 +240,12 @@ export function HoverTip({
       setSuppressed(true)
     },
   })
+
+  // A lazily mounted tip (the pointer or focus entered the plain wrapper first) schedules
+  // its usual open delay once it takes over the wrapper.
+  useEffect(() => {
+    if (autoOpen && active) hover.scheduleOpen(false)
+  }, [autoOpen, active, hover])
 
   // Refine horizontal clamping after the tooltip mounts with its real width, and on viewport moves.
   useLayoutEffect(() => {

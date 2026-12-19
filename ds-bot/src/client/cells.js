@@ -93,6 +93,10 @@ const sameMentionBots = (a, b) => {
 const sameChanges = (a, b) => a === b || (Boolean(a) && Boolean(b)
   && a.sessionId === b.sessionId && a.seq === b.seq && a.turn === b.turn)
 
+// The reading guide only shows on a reply at least three quarters of the reading band
+// tall; short texts cannot fill that height, so they skip its hooks and observer.
+const guideWorthy = (text) => text.length >= 300 || (text.match(/\n/g)?.length ?? 0) >= 10
+
 const sameBubbles = (a, b) => sameStringList(a.texts, b.texts)
   && sameChanges(a.changes, b.changes)
   && a.selfId === b.selfId
@@ -312,7 +316,7 @@ const Bubble = memo(function Bubble({ text, index, first = true, last = true, jo
       h('div', { ref: bubble, className: 'bt-bubble', 'data-folded': folded || undefined, 'data-text-interaction-source': textInteractionSource ? '' : undefined },
         control ? h('div', { className: 'bt-fold-body' }, area) : area,
         control),
-      h(ReplyGuide, { box: bubble, active: !live && !folded }),
+      !live && !folded && guideWorthy(shown) ? h(ReplyGuide, { box: bubble, active: true }) : null,
       live ? null : h(MessageTools, { text: folded ? text : shown, name: roster.byId[selfId]?.name ?? t('Bot'), sessionId, react: key ? emoji => actions.toggleReaction(msgKey, index, emoji, legacyMsgKeys) : undefined, actions, open: toolsOpen })),
     picked.length ? h('div', { className: 'bt-reacts' }, picked.map(emoji => h('button', {
       key: emoji, type: 'button', className: 'bt-react', 'aria-label': t('Remove reaction {emoji}', { emoji }), onClick: () => actions.toggleReaction(msgKey, index, emoji, legacyMsgKeys),
@@ -340,6 +344,20 @@ function useDismiss(open, close, refs) {
     return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('touchstart', onDown) }
   }, [open])
   useEscape(() => close(true), open, { priority: ESCAPE_PRIORITY.MENU })
+}
+
+// The tooltip's controller is hook-heavy and most bubbles are never pointed at. Render
+// the same wrapper span and button until the first pointer or focus, then mount HoverTip.
+function LazyHoverTip(props) {
+  const [armed, setArmed] = useState(false)
+  if (!armed) {
+    return h('span', {
+      className: props.className ? `bt-tip-wrap ${props.className}` : 'bt-tip-wrap',
+      onMouseEnter: () => setArmed(true),
+      onFocus: () => setArmed(true),
+    }, props.children)
+  }
+  return h(HoverTip, { ...props, autoOpen: true })
 }
 
 // The hover toolbar beside a reply bubble: Add reaction, Reply, More. `open` is
@@ -402,11 +420,11 @@ function MessageTools({ text, name, sessionId, react, actions, open: tapped }) {
   }
   const item = (label, Icon, run) => h('button', { key: label, type: 'button', role: 'menuitem', onClick: () => { close(true); run() } }, h(Icon), label)
   return h('div', { ref: tools, className: 'bt-tools', 'data-open': panel !== null || tapped || undefined },
-    react ? h(HoverTip, { label: t('Add reaction'), group: MSG_TOOLS_HOVER_GROUP, disabled: panel !== null },
+    react ? h(LazyHoverTip, { label: t('Add reaction'), group: MSG_TOOLS_HOVER_GROUP, disabled: panel !== null },
       h('button', { type: 'button', className: 'bt-tool', 'aria-label': t('Add reaction'), 'aria-expanded': panel?.kind === 'react', onClick: event => open('react', event) }, h(SmileIcon))) : null,
-    sessionId ? h(HoverTip, { label: t('Reply'), group: MSG_TOOLS_HOVER_GROUP, disabled: panel !== null },
+    sessionId ? h(LazyHoverTip, { label: t('Reply'), group: MSG_TOOLS_HOVER_GROUP, disabled: panel !== null },
       h('button', { type: 'button', className: 'bt-tool', 'aria-label': t('Reply'), onClick: () => actions.quote(sessionId, text) }, h(ReplyIcon))) : null,
-    h(HoverTip, { label: copied ? t('Copied') : t('More'), group: MSG_TOOLS_HOVER_GROUP, disabled: panel !== null },
+    h(LazyHoverTip, { label: copied ? t('Copied') : t('More'), group: MSG_TOOLS_HOVER_GROUP, disabled: panel !== null },
       h('button', { type: 'button', className: 'bt-tool', 'aria-label': t('More message actions'), 'aria-haspopup': 'menu', 'aria-expanded': panel?.kind === 'more', onClick: event => open('more', event) }, copied ? h(CheckIcon) : h(DotsIcon))),
     panel?.kind === 'react' ? createPortal(h('div', { ref: pop, className: 'bt-react-strip', role: 'menu', 'aria-label': t('Reactions'), style: place, onKeyDown: onMenuKeyDown },
       REACTIONS.map(emoji => h('button', { key: emoji, type: 'button', role: 'menuitem', 'aria-label': emoji, onClick: () => { close(true); react(emoji) } }, emoji))), popupRoot) : null,
