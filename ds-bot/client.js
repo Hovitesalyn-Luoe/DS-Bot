@@ -56168,8 +56168,8 @@ function autoLayoutFlow(nodes, edges, direction, groups) {
   const rank = new Array(nodes.length).fill(0);
   const remaining = [...indegree];
   const settled = new Array(nodes.length).fill(false);
-  let processed = 0;
-  while (processed < nodes.length) {
+  let processed2 = 0;
+  while (processed2 < nodes.length) {
     const queue2 = [];
     for (let index = 0; index < nodes.length; index += 1) if (!settled[index] && remaining[index] <= 0) queue2.push(index);
     if (queue2.length === 0) {
@@ -56178,7 +56178,7 @@ function autoLayoutFlow(nodes, edges, direction, groups) {
     }
     for (const u of queue2) {
       settled[u] = true;
-      processed += 1;
+      processed2 += 1;
       for (const v of outgoing[u]) {
         if (!settled[v]) rank[v] = Math.max(rank[v], Math.min(nodes.length - 1, rank[u] + 1));
         remaining[v] -= 1;
@@ -64933,8 +64933,8 @@ function jsonrepair(text) {
   let i = 0;
   let output = "";
   parseMarkdownCodeBlock(["```", "[```", "{```"]);
-  const processed = parseValue();
-  if (!processed) {
+  const processed2 = parseValue();
+  if (!processed2) {
     throwUnexpectedEnd();
   }
   parseMarkdownCodeBlock(["```", "```]", "```}"]);
@@ -64960,9 +64960,9 @@ function jsonrepair(text) {
   throwUnexpectedCharacter();
   function parseValue() {
     parseWhitespaceAndSkipComments();
-    const processed2 = parseObject() || parseArray() || parseString() || parseNumber() || parseKeywords() || parseUnquotedString(false) || parseRegex();
+    const processed3 = parseObject() || parseArray() || parseString() || parseNumber() || parseKeywords() || parseUnquotedString(false) || parseRegex();
     parseWhitespaceAndSkipComments();
-    return processed2;
+    return processed3;
   }
   function parseWhitespaceAndSkipComments() {
     let skipNewline = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : true;
@@ -65321,10 +65321,10 @@ ${output}
     return false;
   }
   function parseConcatenatedString() {
-    let processed2 = false;
+    let processed3 = false;
     parseWhitespaceAndSkipComments();
     while (text[i] === "+") {
-      processed2 = true;
+      processed3 = true;
       i++;
       parseWhitespaceAndSkipComments();
       output = stripLastOccurrence(output, '"', true);
@@ -65336,7 +65336,7 @@ ${output}
         output = insertBeforeLastWhitespace(output, '"');
       }
     }
-    return processed2;
+    return processed3;
   }
   function parseNumber() {
     const start = i;
@@ -121461,33 +121461,21 @@ function createSwitchWindow(settle) {
 }
 
 // src/client/changes-avatar.js
-function precedingMark(card) {
+var processed = /* @__PURE__ */ new WeakSet();
+function lastBefore(card, list) {
   let found = null;
-  for (const mark2 of document.querySelectorAll(".bt-mark")) {
-    if (card.compareDocumentPosition(mark2) & Node.DOCUMENT_POSITION_PRECEDING) found = mark2;
+  for (const el of list) {
+    if (card.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) found = el;
   }
   return found;
 }
-function precedingBubble(card) {
-  let found = null;
-  for (const bubble2 of document.querySelectorAll(".bt-bubble, .bt-ububble")) {
-    if (card.compareDocumentPosition(bubble2) & Node.DOCUMENT_POSITION_PRECEDING) found = bubble2;
-  }
-  return found;
-}
-function precedingTime(card) {
-  let found = null;
-  for (const time of document.querySelectorAll(".bt-utime")) {
-    if (card.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_PRECEDING) found = time;
-  }
-  return found;
-}
-function dress(card) {
-  if (card.hasAttribute("data-bt-avatar")) return;
-  const mark2 = precedingMark(card);
+function dress(card, marks2, bubbles, times) {
+  if (processed.has(card) || card.hasAttribute("data-bt-avatar")) return;
+  processed.add(card);
+  const mark2 = lastBefore(card, marks2);
   if (!mark2) return;
   const markRect = mark2.getBoundingClientRect();
-  const bubble2 = precedingBubble(card);
+  const bubble2 = lastBefore(card, bubbles);
   const bubbleStyle = bubble2 === null ? null : getComputedStyle(bubble2);
   const bubbleRect = bubble2?.getBoundingClientRect();
   if (markRect.width > 1) card.style.setProperty("--bt-changes-avatar-size", `${Math.round(markRect.width)}px`);
@@ -121500,7 +121488,7 @@ function dress(card) {
   holder.setAttribute("aria-hidden", "true");
   holder.appendChild(mark2.cloneNode(true));
   card.appendChild(holder);
-  const time = precedingTime(card);
+  const time = lastBefore(card, times);
   const label = time?.textContent?.trim();
   if (label) {
     const stamp = document.createElement("div");
@@ -121513,21 +121501,38 @@ function dress(card) {
 function installChangedFilesAvatar() {
   if (typeof document === "undefined" || typeof MutationObserver === "undefined") return () => {
   };
+  const pending = /* @__PURE__ */ new Set();
   let scheduled = false;
-  const scan = () => {
-    for (const card of document.querySelectorAll("[data-changed-files]:not([data-bt-avatar])")) dress(card);
+  const flush2 = () => {
+    scheduled = false;
+    const cards = [...pending];
+    pending.clear();
+    const live2 = cards.filter((card) => card.isConnected && !processed.has(card));
+    if (live2.length === 0) return;
+    const marks2 = document.querySelectorAll(".bt-mark");
+    const bubbles = document.querySelectorAll(".bt-bubble, .bt-ububble");
+    const times = document.querySelectorAll(".bt-utime");
+    for (const card of live2) dress(card, marks2, bubbles, times);
   };
   const schedule = () => {
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(() => {
-      scheduled = false;
-      scan();
-    });
+    requestAnimationFrame(flush2);
   };
-  const observer2 = new MutationObserver(schedule);
+  const add = (node) => {
+    if (node.nodeType !== 1) return;
+    if (node.matches("[data-changed-files]")) pending.add(node);
+    else for (const card of node.querySelectorAll("[data-changed-files]")) pending.add(card);
+  };
+  const observer2 = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) add(node);
+    }
+    if (pending.size > 0) schedule();
+  });
   observer2.observe(document.body, { childList: true, subtree: true });
-  scan();
+  for (const card of document.querySelectorAll("[data-changed-files]")) pending.add(card);
+  if (pending.size > 0) schedule();
   return () => observer2.disconnect();
 }
 
