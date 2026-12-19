@@ -1,13 +1,12 @@
-// Switch profiling: on by default for this diagnostic build; set localStorage['ds-bot:profile'] = '0' and reload to turn it off.
+// Opt-in switch profiling: set localStorage['ds-bot:profile'] = '1' and reload.
 // Records React Profiler timings for ds-bot's bubbles and Markdown text, plus the
 // time from a conversation click to the summary log (printed once ~1.1s after).
-let enabled = true
+let enabled = false
 try {
-  enabled = typeof localStorage === 'undefined' || localStorage.getItem('ds-bot:profile') !== '0'
+  enabled = typeof localStorage !== 'undefined' && localStorage.getItem('ds-bot:profile') === '1'
 } catch { /* storage unavailable */ }
 
 export const profileEnabled = enabled
-try { if (enabled) console.info('[ds-bot:profile] armed (v2)') } catch {}
 
 const stats = new Map()
 const recent = []
