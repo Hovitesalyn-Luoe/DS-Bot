@@ -101,6 +101,7 @@ import { GROUP_ACTIVITY_CSS } from './group-activity.js'
 import { IM_CSS } from './im-page.js'
 import { GOAL_CSS } from './goal.js'
 import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
+import { installChangedFilesAvatar } from './changes-avatar.js'
 import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
 import { SessionQueueDock, QUEUE_CSS } from './queue-dock.js'
 import { PASTE_CSS } from './paste-card.js'
@@ -124,6 +125,7 @@ const SuppressTakeover = () => h('span', { 'data-bt-suppress-takeover': '', hidd
 
 export function apply(ctx) {
   ctx.effect(() => installTitle(document), 'ds-bot: window title')
+  ctx.effect(() => installChangedFilesAvatar(), 'ds-bot: changed-files avatar')
   // Install synchronously when `locale` is already active so cold-start `state` pulls
   // and desktop tray labels use the user's language on the first tick, while the child
   // `ctx.inject(['locale'], ...)` fiber handles late arrival and reloads.

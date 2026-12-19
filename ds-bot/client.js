@@ -45282,7 +45282,9 @@ body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collap
 /* DSH's tail-of-turn changed-files card, dressed in DS Bot's own bubble so it reads as part of
    the Bot's message instead of a separate system card. */
 [data-changed-files]{position:relative;background:var(--bt-bubble)!important;color:var(--bt-ink)!important;border:0!important;border-radius:12px!important;margin:6px 0 0 40px!important;max-width:min(560px,calc(100% - 40px))!important;box-sizing:border-box;overflow:visible!important}
-[data-changed-files]::before{content:"妹";position:absolute;left:-40px;top:0;display:grid;place-items:center;width:30px;height:30px;border-radius:999px;background:var(--bt-accent);color:#fff;font-size:13px;font-weight:600;line-height:1}
+[data-changed-files]:not([data-bt-avatar])::before{content:"妹";position:absolute;left:-40px;top:0;display:grid;place-items:center;width:30px;height:30px;border-radius:999px;background:var(--bt-accent);color:#fff;font-size:13px;font-weight:600;line-height:1}
+[data-changed-files] .bt-changes-avatar{position:absolute;left:-40px;top:0;display:flex;width:30px;height:30px;border-radius:999px;overflow:hidden}
+[data-changed-files] .bt-changes-avatar>.bt-mark{width:30px!important;height:30px!important;flex:none}
 [data-changed-files] button{color:inherit!important;font-family:inherit!important}
 [data-changed-files] [class$="_header"]{height:auto!important;padding:8px 12px!important;gap:8px!important;background:transparent!important}
 [data-changed-files] [class$="_tile"]{width:32px!important;height:32px!important;border:0!important;border-radius:9px!important;background:var(--bt-hover)!important}
@@ -121457,6 +121459,46 @@ function createSwitchWindow(settle) {
   };
 }
 
+// src/client/changes-avatar.js
+function precedingMark(card) {
+  let found = null;
+  for (const mark2 of document.querySelectorAll(".bt-mark")) {
+    if (card.compareDocumentPosition(mark2) & Node.DOCUMENT_POSITION_PRECEDING) found = mark2;
+  }
+  return found;
+}
+function dress(card) {
+  if (card.hasAttribute("data-bt-avatar")) return;
+  const mark2 = precedingMark(card);
+  if (!mark2) return;
+  const holder = document.createElement("span");
+  holder.className = "bt-changes-avatar";
+  holder.setAttribute("aria-hidden", "true");
+  holder.appendChild(mark2.cloneNode(true));
+  card.appendChild(holder);
+  card.setAttribute("data-bt-avatar", "");
+}
+function installChangedFilesAvatar() {
+  if (typeof document === "undefined" || typeof MutationObserver === "undefined") return () => {
+  };
+  let scheduled = false;
+  const scan = () => {
+    for (const card of document.querySelectorAll("[data-changed-files]:not([data-bt-avatar])")) dress(card);
+  };
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      scan();
+    });
+  };
+  const observer2 = new MutationObserver(schedule);
+  observer2.observe(document.body, { childList: true, subtree: true });
+  scan();
+  return () => observer2.disconnect();
+}
+
 // src/client/user-text-rule.js
 init_mentions();
 var BOT_MENTION_ID = "bot-mention";
@@ -122712,6 +122754,7 @@ var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || Str
 var SuppressTakeover = () => (0, import_react149.createElement)("span", { "data-bt-suppress-takeover": "", hidden: true });
 function apply(ctx) {
   ctx.effect(() => installTitle(document), "ds-bot: window title");
+  ctx.effect(() => installChangedFilesAvatar(), "ds-bot: changed-files avatar");
   ctx.effect(() => {
     const initialLocale = ctx.get("locale");
     let offInitial = initialLocale ? installLocale(initialLocale) : null;
